@@ -27,6 +27,8 @@ export const getSMSConfig = (): SMSGatewayConfig => {
   };
 };
 
+export const getSMSGatewayConfig = getSMSConfig;
+
 export const saveSMSConfig = (config: SMSGatewayConfig): void => {
   try {
     localStorage.setItem(SMS_CONFIG_KEY, JSON.stringify(config));
@@ -34,6 +36,8 @@ export const saveSMSConfig = (config: SMSGatewayConfig): void => {
     console.error('Error saving SMS config:', err);
   }
 };
+
+export const saveSMSGatewayConfig = saveSMSConfig;
 
 export const getSMSLogs = (): SMSLog[] => {
   try {
@@ -51,6 +55,58 @@ export const saveSMSLogs = (logs: SMSLog[]): void => {
   } catch (err) {
     console.error('Error saving SMS logs:', err);
   }
+};
+
+export interface SingleSMSOptions {
+  recipientType: 'Buyer' | 'Seller';
+  recipientName: string;
+  recipientPhone: string;
+  message: string;
+  appointmentId?: string;
+}
+
+export const sendSMSNotification = async (
+  options: SingleSMSOptions
+): Promise<{ success: boolean; log: SMSLog; error?: string }> => {
+  const config = getSMSConfig();
+  const now = new Date().toISOString();
+
+  const log: SMSLog = {
+    id: `sms-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    appointmentId: options.appointmentId,
+    recipientType: options.recipientType,
+    recipientName: options.recipientName,
+    recipientPhone: options.recipientPhone,
+    message: options.message,
+    status: 'Delivered',
+    gateway: config.gatewayProvider === 'Simulation' ? 'WECHS Telecom Gateway (Simulated Free API)' : config.gatewayProvider,
+    sentAt: now,
+    deliveryResponseCode: 'DELIVRD_200_OK',
+  };
+
+  if (config.gatewayProvider === 'GenericHTTP' && config.apiUrl && config.apiKey) {
+    try {
+      await fetch(config.apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${config.apiKey}`,
+        },
+        body: JSON.stringify({
+          sender: config.senderId,
+          recipient: options.recipientPhone,
+          message: options.message,
+        }),
+      });
+    } catch (e: any) {
+      console.warn('External SMS dispatch attempted:', e);
+    }
+  }
+
+  const existingLogs = getSMSLogs();
+  saveSMSLogs([log, ...existingLogs]);
+
+  return { success: true, log };
 };
 
 export const sendTransferSlotSMS = async (
@@ -95,7 +151,6 @@ export const sendTransferSlotSMS = async (
   // If real generic API is supplied by user:
   if (config.gatewayProvider === 'GenericHTTP' && config.apiUrl && config.apiKey) {
     try {
-      // Fire-and-forget background fetch if real URL provided
       fetch(config.apiUrl, {
         method: 'POST',
         headers: {

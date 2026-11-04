@@ -1,27 +1,20 @@
 import React, { useState } from 'react';
 import { 
   Building2, 
+  Calendar, 
   Layers, 
-  Banknote, 
-  ArrowLeftRight, 
-  Server, 
+  ShieldCheck, 
+  Users, 
+  Settings as SettingsIcon, 
   Plus, 
-  Download, 
-  Search,
-  Database,
-  ChevronDown,
-  ShieldCheck,
+  ChevronLeft, 
+  ChevronDown, 
+  CheckCircle2, 
   FileCheck2,
-  Calendar,
-  MessageSquare,
-  ChevronLeft,
-  MapPin,
-  UserCheck,
-  CheckCircle2,
-  Lock,
-  UserCog
+  Banknote,
+  MessageSquare
 } from 'lucide-react';
-import { ActiveTab, InstallmentCategory, CashFileSite, UserSession, UserRole } from '../types';
+import { ActiveTab, UserSession, InstallmentCategory, CashFileSite } from '../types';
 import { OFFICER_ACCOUNTS } from '../data/initialData';
 
 interface SidebarProps {
@@ -68,14 +61,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setIsCollapsed,
   isMobileOpen,
   setIsMobileOpen,
-  onSelectCategoryFilter,
-  onSelectSiteFilter,
 }) => {
-  const [showInstallmentSub, setShowInstallmentSub] = useState(false);
-  const [showCashSub, setShowCashSub] = useState(false);
   const [showUserSwitcher, setShowUserSwitcher] = useState(false);
+  const [showFilesSubmenu, setShowFilesSubmenu] = useState(false);
 
   const canAddFiles = currentUser.role === 'super_admin' || currentUser.role === 'admin';
+  const totalFilesCount = installmentCount + cashCount;
 
   const handleNavClick = (tab: ActiveTab) => {
     setActiveTab(tab);
@@ -162,285 +153,180 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
 
-        {/* Scrollable Navigation Area */}
-        <div className="flex-1 overflow-y-auto px-3 py-2 space-y-5 scrollbar-thin scrollbar-thumb-slate-800">
-          {/* Section 1: Transfer Module */}
-          <div className="space-y-1">
+        {/* Super Admin Navigation Menu */}
+        <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1.5 scrollbar-thin scrollbar-thumb-slate-800">
+          {!isCollapsed && (
+            <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-emerald-400 mb-2 flex items-center justify-between">
+              <span>Main Menu</span>
+              <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono">
+                {currentUser.role === 'super_admin' ? 'Super Admin' : currentUser.role === 'admin' ? 'Admin' : 'Officer'}
+              </span>
+            </div>
+          )}
+
+          {/* 1. Dashboard */}
+          <button
+            onClick={() => handleNavClick('dashboard')}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-xs transition ${
+              activeTab === 'dashboard'
+                ? 'bg-emerald-600/25 text-emerald-300 border border-emerald-500/40 font-bold shadow-xs'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/60'
+            }`}
+            title="Dashboard"
+          >
+            <Building2 className={`w-4 h-4 shrink-0 ${activeTab === 'dashboard' ? 'text-emerald-400' : 'text-slate-400'}`} />
+            {!isCollapsed && <span className="truncate">Dashboard</span>}
+          </button>
+
+          {/* 2. Transfer Schedule */}
+          <button
+            onClick={() => handleNavClick('transfer-schedule')}
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition ${
+              activeTab === 'transfer-schedule'
+                ? 'bg-emerald-600/25 text-emerald-300 border border-emerald-500/40 font-bold shadow-xs'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/60'
+            }`}
+            title="Transfer Schedule"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <Calendar className={`w-4 h-4 shrink-0 ${activeTab === 'transfer-schedule' ? 'text-emerald-400' : 'text-slate-400'}`} />
+              {!isCollapsed && <span className="truncate">Transfer Schedule</span>}
+            </div>
             {!isCollapsed && (
-              <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-emerald-400 mb-2 flex items-center justify-between">
-                <span>Phase III Transfer Module</span>
-                <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-mono">
-                  6 Desks
-                </span>
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                {appointmentCount}
+              </span>
+            )}
+          </button>
+
+          {/* 3. Files list */}
+          <div>
+            <div
+              onClick={() => handleNavClick('files-list')}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition cursor-pointer ${
+                activeTab === 'files-list'
+                  ? 'bg-emerald-600/25 text-emerald-300 border border-emerald-500/40 font-bold shadow-xs'
+                  : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/60'
+              }`}
+              title="Files list"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Layers className={`w-4 h-4 shrink-0 ${activeTab === 'files-list' ? 'text-emerald-400' : 'text-slate-400'}`} />
+                {!isCollapsed && <span className="truncate">Files list</span>}
+              </div>
+              {!isCollapsed && (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-900 text-slate-300 border border-slate-800">
+                    {totalFilesCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowFilesSubmenu(!showFilesSubmenu);
+                    }}
+                    className="p-0.5 rounded hover:bg-slate-800 text-slate-400"
+                  >
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${
+                        showFilesSubmenu ? '' : '-rotate-90'
+                      }`}
+                    />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Quick sub-labels under Files list */}
+            {!isCollapsed && showFilesSubmenu && (
+              <div className="pl-9 pr-2 py-1 space-y-1 border-l border-slate-800/80 ml-5 text-[11px]">
+                <div className="text-slate-400 flex items-center justify-between py-0.5">
+                  <span>• Installment (A20, B10, C7, D5)</span>
+                  <span className="font-mono text-[10px] text-slate-500">{installmentCount}</span>
+                </div>
+                <div className="text-slate-400 flex items-center justify-between py-0.5">
+                  <span>• Cash (Khanewal, Mattital, Bosan)</span>
+                  <span className="font-mono text-[10px] text-slate-500">{cashCount}</span>
+                </div>
+                <div className="text-slate-400 flex items-center justify-between py-0.5">
+                  <span>• Executed Transfer Deeds</span>
+                  <span className="font-mono text-[10px] text-slate-500">{transferCount}</span>
+                </div>
               </div>
             )}
-
-            {/* Dashboard */}
-            <button
-              onClick={() => handleNavClick('dashboard')}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-xs transition ${
-                activeTab === 'dashboard'
-                  ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 font-bold'
-                  : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/60'
-              }`}
-              title="Dashboard"
-            >
-              <Building2 className={`w-4 h-4 shrink-0 ${activeTab === 'dashboard' ? 'text-emerald-400' : 'text-slate-400'}`} />
-              {!isCollapsed && <span className="truncate">Transfer Dashboard</span>}
-            </button>
-
-            {/* Transfer Slots / Appointments */}
-            <button
-              onClick={() => handleNavClick('appointments')}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition ${
-                activeTab === 'appointments'
-                  ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 font-bold'
-                  : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/60'
-              }`}
-              title="Scheduled Transfer Slots"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Calendar className={`w-4 h-4 shrink-0 ${activeTab === 'appointments' ? 'text-emerald-400' : 'text-slate-400'}`} />
-                {!isCollapsed && <span className="truncate">Transfer Slots (Desks)</span>}
-              </div>
-              {!isCollapsed && (
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  {appointmentCount}
-                </span>
-              )}
-            </button>
-
-            {/* Transfer Deed Log */}
-            <button
-              onClick={() => handleNavClick('transfers')}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition ${
-                activeTab === 'transfers'
-                  ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 font-bold'
-                  : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/60'
-              }`}
-              title="Transfer Deed Applications"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <FileCheck2 className={`w-4 h-4 shrink-0 ${activeTab === 'transfers' ? 'text-indigo-400' : 'text-slate-400'}`} />
-                {!isCollapsed && <span className="truncate">Executed Deeds &amp; Log</span>}
-              </div>
-              {!isCollapsed && (
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-900 text-slate-300 border border-slate-800">
-                  {transferCount}
-                </span>
-              )}
-            </button>
           </div>
 
-          {/* Section 2: Files Registry */}
-          <div className="space-y-1 pt-2 border-t border-slate-800/60">
+          {/* 4. Quick File Verify */}
+          <button
+            onClick={() => handleNavClick('quick-verify')}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-xs transition ${
+              activeTab === 'quick-verify'
+                ? 'bg-emerald-600/25 text-emerald-300 border border-emerald-500/40 font-bold shadow-xs'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/60'
+            }`}
+            title="Quick File Verify"
+          >
+            <ShieldCheck className={`w-4 h-4 shrink-0 ${activeTab === 'quick-verify' ? 'text-emerald-400' : 'text-slate-400'}`} />
+            {!isCollapsed && <span className="truncate">Quick File Verify</span>}
+          </button>
+
+          {/* 5. User Management */}
+          <button
+            onClick={() => handleNavClick('user-management')}
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition ${
+              activeTab === 'user-management'
+                ? 'bg-emerald-600/25 text-emerald-300 border border-emerald-500/40 font-bold shadow-xs'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/60'
+            }`}
+            title="User Management"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <Users className={`w-4 h-4 shrink-0 ${activeTab === 'user-management' ? 'text-emerald-400' : 'text-slate-400'}`} />
+              {!isCollapsed && <span className="truncate">User Management</span>}
+            </div>
             {!isCollapsed && (
-              <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
-                <span>Files Portfolio</span>
-                {canAddFiles && (
-                  <span className="text-[9px] text-emerald-400 font-semibold">+ Add File Enabled</span>
-                )}
-              </div>
+              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-900 text-slate-400 border border-slate-800">
+                6 Desks
+              </span>
             )}
+          </button>
 
-            {/* Installment Files */}
-            <div className="space-y-1">
-              <div
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition cursor-pointer ${
-                  activeTab === 'installment-files'
-                    ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 font-bold'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/60'
-                }`}
-                onClick={() => handleNavClick('installment-files')}
-                title="Installment Files"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Layers className={`w-4 h-4 shrink-0 ${activeTab === 'installment-files' ? 'text-emerald-400' : 'text-slate-400'}`} />
-                  {!isCollapsed && <span className="truncate">Installment Files</span>}
-                </div>
-                {!isCollapsed && (
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-900 text-slate-300">
-                      {installmentCount}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowInstallmentSub(!showInstallmentSub);
-                      }}
-                      className="p-0.5 rounded hover:bg-slate-800 text-slate-400"
-                    >
-                      <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform ${
-                          showInstallmentSub ? '' : '-rotate-90'
-                        }`}
-                      />
-                    </button>
-                  </div>
-                )}
+          {/* 6. Settings */}
+          <button
+            onClick={() => handleNavClick('settings')}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-xs transition ${
+              activeTab === 'settings'
+                ? 'bg-emerald-600/25 text-emerald-300 border border-emerald-500/40 font-bold shadow-xs'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/60'
+            }`}
+            title="Settings"
+          >
+            <SettingsIcon className={`w-4 h-4 shrink-0 ${activeTab === 'settings' ? 'text-emerald-400' : 'text-slate-400'}`} />
+            {!isCollapsed && <span className="truncate">Settings</span>}
+          </button>
+
+          {/* Super Admin & Admin Quick File Add actions */}
+          {!isCollapsed && canAddFiles && (
+            <div className="pt-4 mt-2 border-t border-slate-800/60 space-y-2">
+              <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Quick File Actions
               </div>
-
-              {/* Sub-categories */}
-              {!isCollapsed && showInstallmentSub && (
-                <div className="pl-9 pr-2 py-1 space-y-1 border-l border-slate-800/80 ml-5 text-[11px]">
-                  {(['Wapda', 'Mapco', 'Govt', 'General Public'] as InstallmentCategory[]).map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => {
-                        handleNavClick('installment-files');
-                        if (onSelectCategoryFilter) onSelectCategoryFilter(cat);
-                      }}
-                      className="w-full flex items-center justify-between px-2 py-1 rounded-md text-slate-400 hover:text-slate-200 hover:bg-slate-900 transition text-left"
-                    >
-                      <span>• {cat}</span>
-                    </button>
-                  ))}
-                  <div className="text-[10px] text-slate-500 px-2 pt-1 font-mono">
-                    Sizes: A20, B10, C7, D5
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Cash Files */}
-            <div className="space-y-1">
-              <div
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition cursor-pointer ${
-                  activeTab === 'cash-files'
-                    ? 'bg-teal-600/20 text-teal-300 border border-teal-500/30 font-bold'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-900/60'
-                }`}
-                onClick={() => handleNavClick('cash-files')}
-                title="Cash Files"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <Banknote className={`w-4 h-4 shrink-0 ${activeTab === 'cash-files' ? 'text-teal-400' : 'text-slate-400'}`} />
-                  {!isCollapsed && <span className="truncate">Cash Files</span>}
-                </div>
-                {!isCollapsed && (
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-900 text-slate-300">
-                      {cashCount}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowCashSub(!showCashSub);
-                      }}
-                      className="p-0.5 rounded hover:bg-slate-800 text-slate-400"
-                    >
-                      <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform ${
-                          showCashSub ? '' : '-rotate-90'
-                        }`}
-                      />
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {!isCollapsed && showCashSub && (
-                <div className="pl-9 pr-2 py-1 space-y-1 border-l border-slate-800/80 ml-5 text-[11px]">
-                  {['Khanewal Road', 'Mattital Road', 'Bosan Road'].map((site) => (
-                    <button
-                      key={site}
-                      onClick={() => {
-                        handleNavClick('cash-files');
-                        if (onSelectSiteFilter) onSelectSiteFilter(site);
-                      }}
-                      className="w-full flex items-center gap-1.5 px-2 py-1 rounded-md text-slate-400 hover:text-slate-200 hover:bg-slate-900 transition text-left"
-                    >
-                      <MapPin className="w-3 h-3 text-teal-400 shrink-0" />
-                      <span className="truncate">{site}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Quick Add File buttons (for Super Admin & Admin) */}
-            {!isCollapsed && canAddFiles && (
-              <div className="pt-1.5 flex items-center gap-1 px-3">
+              <div className="flex items-center gap-1.5 px-3">
                 <button
                   onClick={onNewInstallmentFile}
-                  className="flex-1 py-1 px-2 rounded-lg bg-emerald-950 hover:bg-emerald-900 border border-emerald-800/60 text-emerald-300 text-[10px] font-bold transition truncate"
+                  className="flex-1 py-1.5 px-2 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-800/60 text-emerald-300 text-[10px] font-bold transition truncate text-center"
                 >
                   + Add Installment
                 </button>
                 <button
                   onClick={onNewCashFile}
-                  className="flex-1 py-1 px-2 rounded-lg bg-teal-950 hover:bg-teal-900 border border-teal-800/60 text-teal-300 text-[10px] font-bold transition truncate"
+                  className="flex-1 py-1.5 px-2 rounded-lg bg-teal-950/80 hover:bg-teal-900 border border-teal-800/60 text-teal-300 text-[10px] font-bold transition truncate text-center"
                 >
                   + Add Cash
                 </button>
               </div>
-            )}
-          </div>
-
-          {/* Section 3: SMS Gateway & Desk Operations */}
-          <div className="space-y-1 pt-2 border-t border-slate-800/60">
-            {!isCollapsed && (
-              <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-                Desk Operations
-              </div>
-            )}
-
-            {/* SMS Dispatch Logs */}
-            <button
-              onClick={() => {
-                onOpenSMSLogs();
-                setIsMobileOpen(false);
-              }}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-900 transition"
-              title="SMS Dispatch Logs"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <MessageSquare className="w-4 h-4 text-emerald-400 shrink-0" />
-                {!isCollapsed && <span className="truncate">SMS Dispatch Logs</span>}
-              </div>
-              {!isCollapsed && (
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
-                  {smsCount} Sent
-                </span>
-              )}
-            </button>
-
-            {/* Quick Verification Modal */}
-            <button
-              onClick={() => {
-                onOpenQuickVerify();
-                setIsMobileOpen(false);
-              }}
-              className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-900 transition"
-              title="Counter File Verify"
-            >
-              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-              {!isCollapsed && <span>Quick File Verify</span>}
-            </button>
-          </div>
-
-          {/* Section 4: Hostinger Hub */}
-          <div className="space-y-1 pt-2 border-t border-slate-800/60">
-            <button
-              onClick={() => handleNavClick('deployment-hub')}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-xs transition ${
-                activeTab === 'deployment-hub'
-                  ? 'bg-gradient-to-r from-indigo-950 to-slate-900 text-indigo-200 border border-indigo-700/60 font-bold shadow-sm'
-                  : 'text-indigo-300/80 hover:text-white hover:bg-indigo-950/40'
-              }`}
-              title="Hostinger & Laravel Hub"
-            >
-              <Server className="w-4 h-4 text-indigo-400 shrink-0" />
-              {!isCollapsed && (
-                <div className="text-left min-w-0">
-                  <div className="truncate font-semibold text-white">Hostinger Hub</div>
-                  <div className="text-[10px] text-indigo-300/80 truncate">Laravel 11 &amp; MySQL</div>
-                </div>
-              )}
-            </button>
-          </div>
+            </div>
+          )}
         </div>
 
         {/* User Role & Account Switcher Footer */}

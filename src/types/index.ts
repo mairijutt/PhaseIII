@@ -204,6 +204,37 @@ export interface TransferSlotAppointment {
   updatedAt: string;
 }
 
+export type AppointmentPriority = 'Standard' | 'Normal' | 'VIP' | 'Urgent';
+
+export interface TransferAppointment extends Partial<TransferSlotAppointment> {
+  id: string;
+  appointmentNo: string;
+  fileId?: string;
+  fileNo?: string;
+  fileCategory?: string;
+  fileCategoryOrSite?: string;
+  fileType?: string;
+  hearingDate?: string;
+  hearingTime?: string;
+  scheduledDate?: string;
+  timeSlot?: string;
+  counterOrBranch?: string;
+  hearingOfficer?: string;
+  priority?: AppointmentPriority;
+  transferType?: string;
+  statusNotes?: string;
+  applicantPhone?: string;
+  sellerOwner: OwnerDetails;
+  buyerOwner: OwnerDetails;
+  transferFee: number;
+  affidavitNo?: string;
+  ndcStatus?: string;
+  status?: any;
+  createdAt?: string;
+  updatedAt?: string;
+  [key: string]: any;
+}
+
 export interface SMSLog {
   id: string;
   appointmentId?: string;
@@ -282,9 +313,8 @@ export interface TransferApplication {
 
 export type ActiveTab = 
   | 'dashboard' 
-  | 'appointments'
-  | 'installment-files' 
-  | 'cash-files' 
-  | 'transfers' 
-  | 'sms-gateway'
-  | 'deployment-hub';
+  | 'transfer-schedule' 
+  | 'files-list' 
+  | 'quick-verify' 
+  | 'user-management' 
+  | 'settings';

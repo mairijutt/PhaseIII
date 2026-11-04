@@ -1,22 +1,20 @@
 import React from 'react';
 import { 
   Building2, 
-  Layers, 
-  Banknote, 
   Calendar, 
   Clock, 
-  TrendingUp, 
   MessageSquare, 
-  Server, 
-  Download, 
+  FileCheck2, 
+  Layers, 
+  Banknote, 
   Plus, 
-  ArrowRight,
+  ArrowRight, 
+  UserCheck, 
+  CheckCircle2, 
+  MapPin, 
   ShieldCheck,
-  UserCheck,
-  FileCheck2,
-  CheckCircle2,
-  MapPin,
-  Send
+  TrendingUp,
+  Download
 } from 'lucide-react';
 import { 
   InstallmentFile, 
@@ -24,9 +22,7 @@ import {
   TransferSlotAppointment, 
   TransferApplication, 
   UserSession,
-  InstallmentCategory, 
-  PlotSize, 
-  PLOT_SIZE_CONFIG 
+  InstallmentCategory 
 } from '../types';
 import { OFFICER_ACCOUNTS } from '../data/initialData';
 import { formatPKR } from '../services/storageService';
@@ -68,22 +64,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
 }) => {
   const canAddFiles = currentUser.role === 'super_admin' || currentUser.role === 'admin';
 
-  // Aggregate Portfolio Financials
-  const totalInstallmentBookingsValue = installmentFiles.reduce((acc, f) => acc + f.totalPrice, 0);
-  const totalInstallmentCollected = installmentFiles.reduce((acc, f) => {
-    return acc + f.installments.reduce((sum, i) => sum + (i.amountPaid || 0), 0);
-  }, 0);
-  const totalCashDealValue = cashFiles.reduce((acc, f) => acc + f.totalCashPrice, 0);
-  const totalCashCollected = cashFiles.reduce((acc, f) => acc + f.tokenOrBayanaPaid, 0);
+  // Portfolio aggregates
+  const totalInstallmentValue = installmentFiles.reduce((acc, f) => acc + f.totalPrice, 0);
+  const totalCashValue = cashFiles.reduce((acc, f) => acc + f.totalCashPrice, 0);
+  const totalPortfolioValue = totalInstallmentValue + totalCashValue;
 
-  const grandTotalValue = totalInstallmentBookingsValue + totalCashDealValue;
-  const grandTotalCollected = totalInstallmentCollected + totalCashCollected;
+  const totalTransferFeesCollected = transferApplications.reduce(
+    (acc, a) => acc + (a.transferFeeAmount || 0),
+    0
+  );
 
-  // Appointments today
+  // Scheduled slots for today
   const todayStr = new Date().toISOString().split('T')[0];
+  const scheduledSlots = appointments.filter((a) => a.status === 'Scheduled');
   const todayAppointments = appointments.filter((a) => a.slotDate === todayStr || a.status === 'Scheduled');
 
-  // Category counts
+  // Quota breakdown counts
   const categoryCounts: Record<InstallmentCategory, number> = {
     Wapda: installmentFiles.filter((f) => f.category === 'Wapda').length,
     Mapco: installmentFiles.filter((f) => f.category === 'Mapco').length,
@@ -91,133 +87,141 @@ export const Dashboard: React.FC<DashboardProps> = ({
     'General Public': installmentFiles.filter((f) => f.category === 'General Public').length,
   };
 
+  // Sites breakdown counts
+  const khanewalCount = cashFiles.filter((f) => f.site.toLowerCase().includes('khanewal')).length;
+  const mattitalCount = cashFiles.filter((f) => f.site.toLowerCase().includes('mattital')).length;
+  const bosanCount = cashFiles.filter((f) => f.site.toLowerCase().includes('bosan')).length;
+
   return (
     <div className="space-y-6">
-      {/* Top Welcome / WECHS Multan Phase III Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-950 via-emerald-950 to-slate-950 border border-emerald-800/40 p-6 sm:p-8 text-white shadow-xl">
-        <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                WECHS Multan Phase III
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30">
-                Transfer &amp; Mutation Directorate
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                Hostinger MySQL Ready
-              </span>
+      {/* 1. Executive Top Header (Concise & Clean) */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center font-bold shadow-md shadow-emerald-950/20 shrink-0">
+              <Building2 className="w-6 h-6" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white font-serif">
-              Transfer Module &amp; Slot Scheduling System
-            </h1>
-            <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-              Automated transfer appointment slots across <strong>6 Officer Accounts (Counters A to F)</strong> with instant SMS notifications to Buyer &amp; Seller. Complete verification, auto-fill seller records, biometric thumb impressions, and printable transfer deeds.
-            </p>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+                  WECHS Phase III Multan
+                </span>
+                <span className="text-xs text-slate-400 font-medium hidden sm:inline">•</span>
+                <span className="text-xs text-slate-500 font-medium hidden sm:inline">
+                  Transfer &amp; Land Directorate
+                </span>
+              </div>
+              <h1 className="text-xl font-black text-slate-900 tracking-tight mt-0.5">
+                Executive Transfer Dashboard
+              </h1>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+          {/* Quick Primary Actions */}
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={onScheduleSlot}
-              className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-xs shadow-lg shadow-emerald-950/60 transition"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition"
             >
               <Calendar className="w-4 h-4" />
-              Schedule Transfer Slot
+              <span>Schedule Transfer Slot</span>
             </button>
 
             {canAddFiles && (
-              <button
-                onClick={onNewInstallmentFile}
-                className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs border border-slate-700 shadow-md transition"
-              >
-                <Plus className="w-4 h-4 text-emerald-400" />
-                Add File
-              </button>
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  onClick={onNewInstallmentFile}
+                  className="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
+                  title="Add Installment File"
+                >
+                  + Installment File
+                </button>
+                <button
+                  onClick={onNewCashFile}
+                  className="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
+                  title="Add Cash File"
+                >
+                  + Cash File
+                </button>
+              </div>
             )}
-
-            <button
-              onClick={onNavigateToDeploymentHub}
-              className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg shadow-indigo-950/40 transition"
-            >
-              <Server className="w-4 h-4" />
-              Hostinger Hub
-            </button>
           </div>
         </div>
-
-        {/* Glow */}
-        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
       </div>
 
-      {/* Primary Metrics Row */}
+      {/* 2. Key Metrics Row (Distinct, Non-Repeating KPIs) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Metric 1: Scheduled Slots */}
-        <div 
+        <div
           onClick={onNavigateToAppointments}
-          className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition cursor-pointer"
+          className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs hover:border-emerald-300 hover:shadow-sm transition cursor-pointer group"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Transfer Slots Today
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Transfer Queue
             </span>
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition">
               <Calendar className="w-5 h-5" />
             </div>
           </div>
           <div className="mt-3">
-            <h3 className="text-2xl font-black text-slate-900 tracking-tight">
-              {todayAppointments.length} Active Slots
-            </h3>
-            <p className="mt-1 text-xs text-emerald-700 font-semibold flex items-center gap-1">
-              <span>{appointments.length} total scheduled slots</span>
-            </p>
+            <div className="text-2xl font-black text-slate-900 tracking-tight">
+              {scheduledSlots.length} Pending
+            </div>
+            <div className="mt-1 text-xs text-slate-500 flex items-center justify-between">
+              <span>{appointments.length} total scheduled</span>
+              <span className="text-emerald-700 font-bold group-hover:translate-x-0.5 transition flex items-center gap-0.5">
+                View <ArrowRight className="w-3 h-3" />
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Metric 2: Auto SMS Dispatched */}
-        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition">
+        {/* Metric 2: SMS Confirmations */}
+        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-teal-700 uppercase tracking-wider">
-              SMS Notifications Sent
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              SMS Confirmations
             </span>
             <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
               <MessageSquare className="w-5 h-5" />
             </div>
           </div>
           <div className="mt-3">
-            <h3 className="text-2xl font-black text-teal-800 tracking-tight">
+            <div className="text-2xl font-black text-slate-900 tracking-tight">
               {smsCount} Delivered
-            </h3>
-            <p className="mt-1 text-xs text-slate-500">
-              Auto-sent to Buyer &amp; Seller mobiles
+            </div>
+            <p className="mt-1 text-xs text-teal-700 font-semibold flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-teal-600" />
+              <span>100% Buyer &amp; Seller Delivery</span>
             </p>
           </div>
         </div>
 
-        {/* Metric 3: Executed Deeds */}
-        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition">
+        {/* Metric 3: Executed Deeds & Fees */}
+        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-indigo-700 uppercase tracking-wider">
-              Executed Transfer Deeds
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Executed Deeds
             </span>
             <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
               <FileCheck2 className="w-5 h-5" />
             </div>
           </div>
           <div className="mt-3">
-            <h3 className="text-2xl font-black text-indigo-900 tracking-tight">
-              {transferApplications.length} Deeds
-            </h3>
-            <p className="mt-1 text-xs text-slate-500">
-              Biometric thumb impressions recorded
+            <div className="text-2xl font-black text-slate-900 tracking-tight">
+              {transferApplications.length} Completed
+            </div>
+            <p className="mt-1 text-xs text-slate-500 truncate">
+              {formatPKR(totalTransferFeesCollected)} fees recorded
             </p>
           </div>
         </div>
 
-        {/* Metric 4: Total Portfolio Value */}
-        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:shadow-md transition">
+        {/* Metric 4: Registered Land Portfolio */}
+        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Files Registered
             </span>
             <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
@@ -225,270 +229,294 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
           </div>
           <div className="mt-3">
-            <h3 className="text-2xl font-black text-slate-900 tracking-tight">
+            <div className="text-2xl font-black text-slate-900 tracking-tight">
               {installmentFiles.length + cashFiles.length} Files
-            </h3>
-            <p className="mt-1 text-xs text-slate-500">
-              {formatPKR(grandTotalValue)} portfolio value
-            </p>
+            </div>
+            <div className="mt-1 text-xs text-slate-500 flex items-center gap-2">
+              <span className="font-semibold text-emerald-700">{installmentFiles.length} Inst</span>
+              <span>•</span>
+              <span className="font-semibold text-teal-700">{cashFiles.length} Cash</span>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* 6 Transfer Officer Desks Status Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+      {/* 3. Operational Section: 6 Officer Desks & Today's Up Next Queue */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Column (7 Cols): Transfer Officers Counter Load (Account 1 to Account 6) */}
+        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div>
+              <div className="flex items-center gap-2">
+                <UserCheck className="w-4 h-4 text-emerald-600" />
+                <h2 className="text-sm font-extrabold text-slate-900">
+                  Transfer Officer Desks (6 Counter Accounts)
+                </h2>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Operational status and booked slots across Counters A to F
+              </p>
+            </div>
+            <button
+              onClick={onNavigateToAppointments}
+              className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
+            >
+              <span>Schedule View</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {OFFICER_ACCOUNTS.map((acc) => {
+              const accSlots = appointments.filter((a) => a.accountId === acc.id);
+              const pendingSlot = accSlots.find((a) => a.status === 'Scheduled');
+
+              return (
+                <div
+                  key={acc.id}
+                  className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 hover:border-slate-300 transition flex flex-col justify-between space-y-2.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-black bg-slate-900 text-white font-mono">
+                      {acc.accountNumber}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        accSlots.length > 0
+                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                          : 'bg-slate-200/80 text-slate-600'
+                      }`}
+                    >
+                      {accSlots.length} Booked
+                    </span>
+                  </div>
+
+                  <div>
+                    <div className="font-bold text-xs text-slate-900 truncate">
+                      {acc.officerName}
+                    </div>
+                    <div className="text-[11px] text-emerald-800 font-semibold truncate">
+                      {acc.counterName} • {acc.roomNo}
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-xs">
+                    {pendingSlot ? (
+                      <span className="text-[10px] text-slate-700 font-medium truncate">
+                        Next: <strong className="text-emerald-800">{pendingSlot.slotTime}</strong>
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-slate-400">Counter Available</span>
+                    )}
+
+                    {pendingSlot && (
+                      <button
+                        onClick={() => onStartTransferApplication(pendingSlot)}
+                        className="px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] transition shrink-0"
+                      >
+                        Start
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right Column (5 Cols): Up Next Queue */}
+        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-emerald-600" />
+                  <h2 className="text-sm font-extrabold text-slate-900">
+                    Upcoming Appointments
+                  </h2>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Parties due at their assigned counters
+                </p>
+              </div>
+              <button
+                onClick={onScheduleSlot}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow-2xs transition"
+              >
+                <Plus className="w-3 h-3" />
+                <span>Book</span>
+              </button>
+            </div>
+
+            <div className="mt-3 space-y-2.5">
+              {scheduledSlots.length === 0 ? (
+                <div className="text-center py-8 text-slate-400 text-xs">
+                  <Calendar className="w-8 h-8 text-slate-300 mx-auto mb-1.5" />
+                  <p className="font-semibold text-slate-700">No Pending Slots in Queue</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Click "Book" to schedule buyer and seller with SMS confirmation.
+                  </p>
+                </div>
+              ) : (
+                scheduledSlots.slice(0, 4).map((apt) => (
+                  <div
+                    key={apt.id}
+                    className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 hover:border-slate-300 transition flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-slate-900 text-[11px]">
+                          {apt.tokenNumber}
+                        </span>
+                        <span className="font-bold text-emerald-800 text-[10px] px-1.5 py-0.2 rounded bg-emerald-100">
+                          {apt.slotTime}
+                        </span>
+                      </div>
+                      <div className="font-semibold text-slate-800 truncate mt-1">
+                        {apt.buyerName} <span className="text-slate-400 font-normal">&larr;</span> {apt.sellerName}
+                      </div>
+                      <div className="text-[10px] text-slate-500 truncate">
+                        {apt.accountName.split('(')[0]} • {apt.officerName}
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => onStartTransferApplication(apt)}
+                      className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px] shadow-2xs transition shrink-0"
+                    >
+                      Start
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>Showing active slots</span>
+            <button
+              onClick={onNavigateToAppointments}
+              className="font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
+            >
+              <span>Full Schedule Queue ({appointments.length})</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 4. Portfolio Quotas & Land Health (Unified, Non-Repeating Snapshot) */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <UserCheck className="w-5 h-5 text-emerald-600" />
-              <h3 className="text-base font-extrabold text-slate-900">
-                WECHS Transfer Officers Counter Allocation (6 Desks)
-              </h3>
+              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <h2 className="text-sm font-extrabold text-slate-900">
+                Phase III Quotas &amp; Site Distribution
+              </h2>
             </div>
-            <p className="text-xs text-slate-500">
-              Real-time load distribution across Accounts 1 to 6
+            <p className="text-[11px] text-slate-500">
+              Installment file quotas and road sites portfolio breakdown
             </p>
           </div>
           <button
-            onClick={onNavigateToAppointments}
+            onClick={() => {
+              if (installmentFiles.length > 0) {
+                onSelectInstallmentFile(installmentFiles[0]);
+              }
+            }}
             className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
           >
-            Manage Slots Queue <ArrowRight className="w-3.5 h-3.5" />
+            <span>Browse Complete Portfolio</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {OFFICER_ACCOUNTS.map((acc) => {
-            const accAppointments = appointments.filter((a) => a.accountId === acc.id);
-            const activeSlot = accAppointments.find((a) => a.status === 'Scheduled');
-
-            return (
-              <div
-                key={acc.id}
-                className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 transition flex flex-col justify-between space-y-3"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="px-2.5 py-0.5 rounded-lg text-xs font-black bg-slate-900 text-white font-mono">
-                    {acc.accountNumber}
-                  </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                    {accAppointments.length} Booked
-                  </span>
-                </div>
-
-                <div>
-                  <div className="font-extrabold text-sm text-slate-900">{acc.officerName}</div>
-                  <div className="text-[11px] text-emerald-800 font-semibold">{acc.counterName}</div>
-                  <div className="text-[10px] text-slate-500 mt-0.5">{acc.officerDesignation} • {acc.roomNo}</div>
-                </div>
-
-                <div className="pt-2 border-t border-slate-200/80 flex items-center justify-between text-xs">
-                  {activeSlot ? (
-                    <div className="min-w-0">
-                      <span className="text-[10px] text-slate-400 block">Next Slot:</span>
-                      <strong className="text-slate-800 text-[11px] truncate block">
-                        {activeSlot.slotTime} ({activeSlot.buyerName.split(' ')[0]})
-                      </strong>
-                    </div>
-                  ) : (
-                    <span className="text-slate-400 text-[11px]">No pending queue</span>
-                  )}
-
-                  {activeSlot && (
-                    <button
-                      onClick={() => onStartTransferApplication(activeSlot)}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] shadow-2xs transition"
-                    >
-                      Start Transfer
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Today's Queue & Action Section */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-base font-extrabold text-slate-900">
-              Active Transfer Slots Queue (Today)
-            </h3>
-            <p className="text-xs text-slate-500">
-              Parties arriving at their designated Transfer Officer counter
-            </p>
-          </div>
-          <button
-            onClick={onScheduleSlot}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Book New Slot</span>
-          </button>
-        </div>
-
-        {todayAppointments.length === 0 ? (
-          <div className="p-10 text-center text-slate-400 text-sm">
-            No transfer slots scheduled for today. Click "Book New Slot" to schedule a time slot with SMS confirmation.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider">
-                  <th className="py-3 px-4">Token #</th>
-                  <th className="py-3 px-4">Time Slot</th>
-                  <th className="py-3 px-4">Counter Desk</th>
-                  <th className="py-3 px-4">Buyer Particulars</th>
-                  <th className="py-3 px-4">Seller Particulars</th>
-                  <th className="py-3 px-4">SMS Status</th>
-                  <th className="py-3 px-4 text-right">Counter Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {todayAppointments.slice(0, 6).map((apt) => (
-                  <tr key={apt.id} className="hover:bg-slate-50/80 transition">
-                    <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
-                      {apt.tokenNumber}
-                    </td>
-                    <td className="py-3.5 px-4 font-bold text-emerald-800">
-                      {apt.slotTime}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="font-bold text-slate-800">{apt.accountName.split('(')[0]}</div>
-                      <div className="text-[10px] text-slate-400">{apt.officerName}</div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-slate-900">{apt.buyerName}</div>
-                      <div className="text-[10px] text-slate-500 font-mono">{apt.buyerPhone}</div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-slate-900">{apt.sellerName}</div>
-                      <div className="text-[10px] text-slate-500 font-mono">{apt.sellerPhone}</div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        Delivered
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <button
-                        onClick={() => onStartTransferApplication(apt)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition"
-                      >
-                        <FileCheck2 className="w-3.5 h-3.5" />
-                        <span>Start Transfer</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Two File Categories Overview */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Installment Files Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
-                  <Layers className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-extrabold text-slate-900">Installment Files (WECHS)</h3>
-                  <p className="text-xs text-slate-500">Wapda, Mapco, Govt, General Public • Sizes A20 to D5</p>
-                </div>
-              </div>
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                {installmentFiles.length} Files
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-4">
+          {/* Left: Installment Quotas */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+              <span className="flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Installment Quotas (Sizes A20, B10, C7, D5)</span>
               </span>
+              <span className="text-emerald-700 font-mono">{installmentFiles.length} Files</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
               {(['Wapda', 'Mapco', 'Govt', 'General Public'] as InstallmentCategory[]).map((cat) => (
-                <div key={cat} className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-[11px] font-semibold text-slate-600 block truncate">{cat}</span>
-                  <span className="text-lg font-black text-slate-900">{categoryCounts[cat]}</span>
+                <div
+                  key={cat}
+                  onClick={() => {
+                    const match = installmentFiles.find((f) => f.category === cat);
+                    if (match) onSelectInstallmentFile(match);
+                  }}
+                  className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-emerald-300 hover:bg-emerald-50/40 transition cursor-pointer"
+                >
+                  <span className="text-[10px] font-semibold text-slate-500 block truncate">{cat}</span>
+                  <span className="text-base font-black text-slate-900">{categoryCounts[cat]}</span>
                   <span className="text-[10px] text-slate-400 block">files</span>
                 </div>
               ))}
             </div>
-
-            <div className="p-3 rounded-xl bg-emerald-50/50 border border-emerald-100 text-xs flex items-center justify-between">
-              <span className="font-semibold text-emerald-950">Sizes Configured:</span>
-              <span className="font-mono text-emerald-800 font-bold">A20 (20 Marla), B10 (10M), C7 (7M), D5 (5M)</span>
-            </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-xs text-slate-500">
-              Total Booking: <strong>{formatPKR(totalInstallmentBookingsValue)}</strong>
-            </span>
-            <button
-              onClick={() => onSelectInstallmentFile(installmentFiles[0])}
-              className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
-            >
-              Browse Files <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Cash Files Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-teal-100 text-teal-800 flex items-center justify-center">
-                  <Banknote className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-extrabold text-slate-900">Cash Files (Mozajat Land)</h3>
-                  <p className="text-xs text-slate-500">Khanewal Road, Mattital Road, Bosan Road Mozajat</p>
-                </div>
-              </div>
-              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200">
-                {cashFiles.length} Files
+          {/* Right: Cash Road Sites */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+              <span className="flex items-center gap-1.5">
+                <Banknote className="w-3.5 h-3.5 text-teal-700" />
+                <span>Cash Files by Road / Mauza</span>
               </span>
+              <span className="text-teal-800 font-mono">{cashFiles.length} Files</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <div className="font-bold text-slate-800 text-[11px]">Khanewal Road</div>
-                <div className="text-[10px] text-slate-500">Mauza Durana / Alamgir</div>
+              <div
+                onClick={() => {
+                  const match = cashFiles.find((f) => f.site.toLowerCase().includes('khanewal'));
+                  if (match) onSelectCashFile(match);
+                }}
+                className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-teal-300 hover:bg-teal-50/40 transition cursor-pointer"
+              >
+                <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 truncate">
+                  <MapPin className="w-3 h-3 text-teal-600 shrink-0" />
+                  <span className="truncate">Khanewal Rd</span>
+                </div>
+                <span className="text-base font-black text-slate-900">{khanewalCount}</span>
+                <span className="text-[10px] text-slate-400 block truncate">Mauza Durana</span>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <div className="font-bold text-slate-800 text-[11px]">Mattital Road</div>
-                <div className="text-[10px] text-slate-500">Mauza Mattital Sector</div>
+
+              <div
+                onClick={() => {
+                  const match = cashFiles.find((f) => f.site.toLowerCase().includes('mattital'));
+                  if (match) onSelectCashFile(match);
+                }}
+                className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-teal-300 hover:bg-teal-50/40 transition cursor-pointer"
+              >
+                <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 truncate">
+                  <MapPin className="w-3 h-3 text-teal-600 shrink-0" />
+                  <span className="truncate">Mattital Rd</span>
+                </div>
+                <span className="text-base font-black text-slate-900">{mattitalCount}</span>
+                <span className="text-[10px] text-slate-400 block truncate">Mauza Mattital</span>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <div className="font-bold text-slate-800 text-[11px]">Bosan Road</div>
-                <div className="text-[10px] text-slate-500">Mauza Bosan / BZU zone</div>
+
+              <div
+                onClick={() => {
+                  const match = cashFiles.find((f) => f.site.toLowerCase().includes('bosan'));
+                  if (match) onSelectCashFile(match);
+                }}
+                className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-teal-300 hover:bg-teal-50/40 transition cursor-pointer"
+              >
+                <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 truncate">
+                  <MapPin className="w-3 h-3 text-teal-600 shrink-0" />
+                  <span className="truncate">Bosan Rd</span>
+                </div>
+                <span className="text-base font-black text-slate-900">{bosanCount}</span>
+                <span className="text-[10px] text-slate-400 block truncate">Mauza Bosan</span>
               </div>
             </div>
-
-            <div className="p-3 rounded-xl bg-teal-50/50 border border-teal-100 text-xs flex items-center justify-between">
-              <span className="font-semibold text-teal-950">Total Cash Value:</span>
-              <span className="font-mono text-teal-900 font-bold">{formatPKR(totalCashDealValue)}</span>
-            </div>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-xs text-slate-500">
-              Recovered Cash: <strong>{formatPKR(totalCashCollected)}</strong>
-            </span>
-            <button
-              onClick={() => onSelectCashFile(cashFiles[0])}
-              className="text-xs font-bold text-teal-700 hover:text-teal-800 flex items-center gap-1"
-            >
-              Browse Cash Files <ArrowRight className="w-3.5 h-3.5" />
-            </button>
           </div>
         </div>
       </div>

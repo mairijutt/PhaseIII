@@ -64,6 +64,12 @@ import { TransferApplicationModal } from './components/wechs/TransferApplication
 import { PrintTransferApplicationModal } from './components/wechs/PrintTransferApplicationModal';
 import { SMSLogsModal } from './components/wechs/SMSLogsModal';
 
+// Super Admin Views
+import { FilesListView } from './components/views/FilesListView';
+import { QuickFileVerifyView } from './components/views/QuickFileVerifyView';
+import { SettingsView } from './components/views/SettingsView';
+import { UserManagementView } from './components/views/UserManagementView';
+
 export default function App() {
   const [installmentFiles, setInstallmentFiles] = useState<InstallmentFile[]>([]);
   const [cashFiles, setCashFiles] = useState<CashFile[]>([]);
@@ -448,11 +454,6 @@ export default function App() {
             setIsCashModalOpen(true);
           }}
           onDownloadHostingerZip={() => downloadLaravelHostingerZip(installmentFiles, cashFiles)}
-          onOpenDeploymentHub={() => {
-            setActiveTab('deployment-hub');
-            setSelectedInstallmentFile(null);
-            setSelectedCashFile(null);
-          }}
         />
 
         {/* Content Body */}
@@ -470,11 +471,11 @@ export default function App() {
               onStartTransferApplication={handleStartTransferApplication}
               onSelectInstallmentFile={(file) => {
                 setSelectedInstallmentFile(file);
-                setActiveTab('installment-files');
+                setActiveTab('files-list');
               }}
               onSelectCashFile={(file) => {
                 setSelectedCashFile(file);
-                setActiveTab('cash-files');
+                setActiveTab('files-list');
               }}
               onNewInstallmentFile={() => {
                 setInstallmentToEdit(null);
@@ -484,14 +485,14 @@ export default function App() {
                 setCashToEdit(null);
                 setIsCashModalOpen(true);
               }}
-              onNavigateToDeploymentHub={() => setActiveTab('deployment-hub')}
-              onNavigateToAppointments={() => setActiveTab('appointments')}
+              onNavigateToDeploymentHub={() => setActiveTab('settings')}
+              onNavigateToAppointments={() => setActiveTab('transfer-schedule')}
               onDownloadHostingerZip={() => downloadLaravelHostingerZip(installmentFiles, cashFiles)}
             />
           )}
 
-          {/* Tab 2: WECHS Transfer Appointment Slots Queue */}
-          {activeTab === 'appointments' && (
+          {/* Tab 2: Transfer Schedule */}
+          {activeTab === 'transfer-schedule' && (
             <TransferSlotsList
               appointments={appointments}
               currentUser={currentUser}
@@ -507,8 +508,8 @@ export default function App() {
             />
           )}
 
-          {/* Tab 3: Installment Files */}
-          {activeTab === 'installment-files' && (
+          {/* Tab 3: Files list (Installment, Cash, and Executed Deeds) */}
+          {activeTab === 'files-list' && (
             <>
               {selectedInstallmentFile ? (
                 <InstallmentFileDetail
@@ -539,35 +540,7 @@ export default function App() {
                     setIsPrintLedgerOpen(true);
                   }}
                 />
-              ) : (
-                <InstallmentFilesList
-                  files={installmentFiles}
-                  initialCategory={categoryFilter}
-                  onSelectFile={(file) => setSelectedInstallmentFile(file)}
-                  onNewFile={() => {
-                    setInstallmentToEdit(null);
-                    setIsInstallmentModalOpen(true);
-                  }}
-                  onPayInstallment={(file) => {
-                    setTargetInstallmentFile(file);
-                    setTargetInstallmentId(undefined);
-                    setIsPaymentModalOpen(true);
-                  }}
-                  onTransferFile={(file) => {
-                    setTransferTargetFile(file);
-                    setIsTransferCash(false);
-                    setIsTransferModalOpen(true);
-                  }}
-                  onDeleteFile={handleDeleteInstallmentFile}
-                />
-              )}
-            </>
-          )}
-
-          {/* Tab 4: Cash Files */}
-          {activeTab === 'cash-files' && (
-            <>
-              {selectedCashFile ? (
+              ) : selectedCashFile ? (
                 <CashFileDetail
                   file={selectedCashFile}
                   onBack={() => setSelectedCashFile(null)}
@@ -591,140 +564,103 @@ export default function App() {
                   }}
                 />
               ) : (
-                <CashFilesList
-                  files={cashFiles}
-                  initialSite={siteFilter}
-                  onSelectFile={(file) => setSelectedCashFile(file)}
-                  onNewFile={() => {
+                <FilesListView
+                  currentUser={currentUser}
+                  installmentFiles={installmentFiles}
+                  cashFiles={cashFiles}
+                  transferApplications={transferApplications}
+                  onSelectInstallmentFile={(file) => setSelectedInstallmentFile(file)}
+                  onSelectCashFile={(file) => setSelectedCashFile(file)}
+                  onNewInstallmentFile={() => {
+                    setInstallmentToEdit(null);
+                    setIsInstallmentModalOpen(true);
+                  }}
+                  onNewCashFile={() => {
                     setCashToEdit(null);
                     setIsCashModalOpen(true);
+                  }}
+                  onRecordInstallmentPayment={(file) => {
+                    setTargetInstallmentFile(file);
+                    setTargetInstallmentId(undefined);
+                    setIsPaymentModalOpen(true);
                   }}
                   onRecordCashPayment={(file) => {
                     setTargetCashFile(file);
                     setIsCashClearanceModalOpen(true);
                   }}
-                  onTransferFile={(file) => {
+                  onTransferInstallmentFile={(file) => {
+                    setTransferTargetFile(file);
+                    setIsTransferCash(false);
+                    setIsTransferModalOpen(true);
+                  }}
+                  onTransferCashFile={(file) => {
                     setTransferTargetFile(file);
                     setIsTransferCash(true);
                     setIsTransferModalOpen(true);
                   }}
-                  onDeleteFile={handleDeleteCashFile}
+                  onPrintInstallmentLedger={(file) => {
+                    setPrintLedgerFile(file);
+                    setIsPrintLedgerOpen(true);
+                  }}
+                  onPrintTransferApp={(app) => {
+                    setApplicationToPrint(app);
+                    setIsPrintTransferAppOpen(true);
+                  }}
+                  onStartDirectTransfer={() => handleStartTransferApplication()}
+                  onDeleteInstallmentFile={handleDeleteInstallmentFile}
+                  onDeleteCashFile={handleDeleteCashFile}
                 />
               )}
             </>
           )}
 
-          {/* Tab 5: Transfer Deeds & Mutation Ledger */}
-          {activeTab === 'transfers' && (
-            <div className="space-y-6">
-              {/* Completed WECHS Phase III Transfer Applications */}
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                  <div>
-                    <h3 className="text-base font-extrabold text-slate-900">
-                      WECHS Multan Phase III Transfer Applications
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Biometric attested applications printed for physical signatures &amp; thumb impressions
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => handleStartTransferApplication()}
-                    className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition"
-                  >
-                    + Direct Counter Application
-                  </button>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider">
-                        <th className="py-3 px-4">Application No</th>
-                        <th className="py-3 px-4">Counter &amp; Date</th>
-                        <th className="py-3 px-4">Plot / File</th>
-                        <th className="py-3 px-4">Seller (Old)</th>
-                        <th className="py-3 px-4">Buyer (New)</th>
-                        <th className="py-3 px-4">Transfer Fee</th>
-                        <th className="py-3 px-4">Biometric Status</th>
-                        <th className="py-3 px-4 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {transferApplications.map((app) => (
-                        <tr key={app.id} className="hover:bg-slate-50/80 transition">
-                          <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
-                            {app.applicationNo}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <div className="font-bold text-slate-800">{app.counterName}</div>
-                            <div className="text-[10px] text-slate-400">{app.applicationDate}</div>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <span className="font-mono font-bold text-emerald-800">
-                              {app.installmentFileNo || app.cashFileNo || 'Pending'}
-                            </span>
-                            <div className="text-[10px] text-slate-500">
-                              {app.fileCategoryType} {app.installmentCategory ? `(${app.installmentCategory})` : ''}
-                            </div>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <div className="font-semibold text-slate-900">{app.sellerName}</div>
-                            <div className="text-[10px] text-slate-400 font-mono">{app.sellerCnic}</div>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <div className="font-bold text-indigo-950">{app.buyerName}</div>
-                            <div className="text-[10px] text-slate-400 font-mono">{app.buyerCnic}</div>
-                          </td>
-                          <td className="py-3.5 px-4 font-bold text-slate-900">
-                            {formatPKR(app.transferFeeAmount)}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                              Thumbs Affixed
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 text-right">
-                            <button
-                              onClick={() => {
-                                setApplicationToPrint(app);
-                                setIsPrintTransferAppOpen(true);
-                              }}
-                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition"
-                            >
-                              Print Deed
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Historical mutations ledger */}
-              <TransfersList
-                installmentFiles={installmentFiles}
-                cashFiles={cashFiles}
-                onSelectInstallmentFile={(file) => {
-                  setSelectedInstallmentFile(file);
-                  setActiveTab('installment-files');
-                }}
-                onSelectCashFile={(file) => {
-                  setSelectedCashFile(file);
-                  setActiveTab('cash-files');
-                }}
-              />
-            </div>
+          {/* Tab 4: Quick File Verify */}
+          {activeTab === 'quick-verify' && (
+            <QuickFileVerifyView
+              currentUser={currentUser}
+              installmentFiles={installmentFiles}
+              cashFiles={cashFiles}
+              onSelectInstallmentFile={(file) => {
+                setSelectedInstallmentFile(file);
+                setActiveTab('files-list');
+              }}
+              onSelectCashFile={(file) => {
+                setSelectedCashFile(file);
+                setActiveTab('files-list');
+              }}
+              onStartTransferWithFile={(file, type) => {
+                if (type === 'Installment') {
+                  const instFile = file as InstallmentFile;
+                  setSelectedInstallmentFile(instFile);
+                } else {
+                  const cashF = file as CashFile;
+                  setSelectedCashFile(cashF);
+                }
+                setIsTransferAppModalOpen(true);
+              }}
+              onPrintLedger={(file) => {
+                setPrintLedgerFile(file);
+                setIsPrintLedgerOpen(true);
+              }}
+            />
           )}
 
-          {/* Tab 6: Hostinger & Laravel Deployment Hub */}
-          {activeTab === 'deployment-hub' && (
-            <HostingerLaravelHub
+          {/* Tab 5: User Management */}
+          {activeTab === 'user-management' && (
+            <UserManagementView
+              currentUser={currentUser}
+              onSwitchUser={handleSwitchUser}
+            />
+          )}
+
+          {/* Tab 6: Settings */}
+          {activeTab === 'settings' && (
+            <SettingsView
+              currentUser={currentUser}
               installmentFiles={installmentFiles}
               cashFiles={cashFiles}
               onResetData={handleResetData}
-              onImportData={handleImportData}
+              onOpenSMSLogs={handleOpenSMSLogs}
             />
           )}
         </main>
@@ -864,11 +800,11 @@ export default function App() {
         cashFiles={cashFiles}
         onSelectInstallmentFile={(file) => {
           setSelectedInstallmentFile(file);
-          setActiveTab('installment-files');
+          setActiveTab('files-list');
         }}
         onSelectCashFile={(file) => {
           setSelectedCashFile(file);
-          setActiveTab('cash-files');
+          setActiveTab('files-list');
         }}
       />
     </div>

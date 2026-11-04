@@ -24,7 +24,6 @@ interface TopHeaderProps {
   onNewInstallmentFile: () => void;
   onNewCashFile: () => void;
   onDownloadHostingerZip: () => void;
-  onOpenDeploymentHub: () => void;
 }
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
@@ -38,7 +37,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onNewInstallmentFile,
   onNewCashFile,
   onDownloadHostingerZip,
-  onOpenDeploymentHub,
 }) => {
   const canAddFiles = currentUser.role === 'super_admin' || currentUser.role === 'admin';
 
@@ -49,35 +47,35 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           title: 'WECHS Multan Phase III Transfer Overview',
           subtitle: 'Daily slot bookings, counter loads across 6 accounts, and files portfolio',
         };
-      case 'appointments':
+      case 'transfer-schedule':
         return {
-          title: 'Transfer Slot Scheduling & Counter Queue',
-          subtitle: 'Scheduled slots with auto-SMS notifications to Buyer and Seller',
+          title: 'Transfer Schedule & Counter Queue',
+          subtitle: 'Scheduled slots with auto-SMS notifications to Buyer and Seller mobile numbers',
         };
-      case 'installment-files':
+      case 'files-list':
         return {
-          title: 'Installment Files Registry (Phase III)',
-          subtitle: 'Wapda, Mapco, Govt, General Public Quotas | Sizes: A20, B10, C7, D5',
+          title: 'Phase III Files Portfolio',
+          subtitle: 'Installment Quota (Wapda, Mapco, Govt, General) & Cash Files (Khanewal, Mattital, Bosan)',
         };
-      case 'cash-files':
+      case 'quick-verify':
         return {
-          title: 'Cash Files & Mozajat Land Records',
-          subtitle: 'Khanewal Road, Mattital Road, Bosan Road Mozajat & Khasra Numbers',
+          title: 'Quick File & Title Verification',
+          subtitle: 'Verify buyer and seller credentials, plot specs, and transfer clearance status',
         };
-      case 'transfers':
+      case 'user-management':
         return {
-          title: 'Transfer Deeds & Mutation Ledger',
-          subtitle: 'Executed deeds with biometric thumb impressions and physical signatures',
+          title: 'User & Counter Management',
+          subtitle: 'Super Admin, Admin, and 6 Transfer Officer Desks (Account 1 to Account 6)',
         };
-      case 'sms-gateway':
+      case 'settings':
         return {
-          title: 'SMS Gateway Dispatch & Audit',
-          subtitle: 'Automated SMS delivery logs to Buyer and Seller mobile numbers',
+          title: 'System Settings & Infrastructure',
+          subtitle: 'Society profile, SMS Gateway API configuration, Hostinger package exporter',
         };
-      case 'deployment-hub':
+      default:
         return {
-          title: 'Hostinger Laravel & MySQL Package',
-          subtitle: 'Production code exporter ready for Hostinger cPanel / hPanel',
+          title: 'WECHS Multan Phase III',
+          subtitle: 'Transfer & Land Directorate',
         };
     }
   };

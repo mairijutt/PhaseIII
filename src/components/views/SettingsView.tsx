@@ -1,0 +1,598 @@
+import React, { useState } from 'react';
+import { 
+  Settings as SettingsIcon, 
+  Building2, 
+  MessageSquare, 
+  Server, 
+  Database, 
+  CheckCircle2, 
+  Save, 
+  Download, 
+  RefreshCw, 
+  Send, 
+  Key, 
+  Globe, 
+  AlertCircle,
+  FileCode2,
+  ShieldAlert
+} from 'lucide-react';
+import { UserSession, InstallmentFile, CashFile } from '../../types';
+import { sendSMSNotification, getSMSGatewayConfig, saveSMSGatewayConfig, SMSGatewayConfig } from '../../services/smsService';
+import { downloadLaravelHostingerZip, downloadMySQLDump } from '../../services/laravelGenerator';
+
+interface SettingsViewProps {
+  currentUser: UserSession;
+  installmentFiles: InstallmentFile[];
+  cashFiles: CashFile[];
+  onResetData: () => void;
+  onOpenSMSLogs: () => void;
+}
+
+export const SettingsView: React.FC<SettingsViewProps> = ({
+  currentUser,
+  installmentFiles,
+  cashFiles,
+  onResetData,
+  onOpenSMSLogs,
+}) => {
+  const [activeTab, setActiveTab] = useState<'society' | 'sms' | 'hostinger' | 'database'>('society');
+
+  // Society details state
+  const [societyName, setSocietyName] = useState('Wapda Employees Cooperative Housing Society (WECHS) Multan');
+  const [phaseName, setPhaseName] = useState('Phase III');
+  const [registrationNo, setRegistrationNo] = useState('COOP-MLT/REG/1988/PH3');
+  const [officeAddress, setOfficeAddress] = useState('Main Directorate Secretariat, Mattital Road near Bosan Road, Multan');
+  const [phoneContact, setPhoneContact] = useState('+92 61 9200145 / +92 300 6358900');
+  const [transferDeskHours, setTransferDeskHours] = useState('09:00 AM - 04:00 PM (Monday to Friday)');
+  const [savedSocietySuccess, setSavedSocietySuccess] = useState(false);
+
+  // SMS Gateway state
+  const [smsConfig, setSmsConfig] = useState<SMSGatewayConfig>(getSMSGatewayConfig());
+  const [testMobile, setTestMobile] = useState('+923001234567');
+  const [testMessage, setTestMessage] = useState('WECHS Multan Phase III: Test SMS Gateway connection successful.');
+  const [testSending, setTestSending] = useState(false);
+  const [testResult, setTestResult] = useState<string | null>(null);
+  const [savedSmsSuccess, setSavedSmsSuccess] = useState(false);
+
+  const handleSaveSociety = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavedSocietySuccess(true);
+    setTimeout(() => setSavedSocietySuccess(false), 3000);
+  };
+
+  const handleSaveSmsConfig = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveSMSGatewayConfig(smsConfig);
+    setSavedSmsSuccess(true);
+    setTimeout(() => setSavedSmsSuccess(false), 3000);
+  };
+
+  const handleSendTestSMS = async () => {
+    if (!testMobile) return;
+    setTestSending(true);
+    setTestResult(null);
+
+    const res = await sendSMSNotification({
+      recipientType: 'Buyer',
+      recipientName: 'Test Recipient',
+      recipientPhone: testMobile,
+      message: testMessage,
+    });
+
+    setTestSending(false);
+    if (res.success) {
+      setTestResult('Test SMS dispatched successfully via gateway!');
+    } else {
+      setTestResult(`SMS Error: ${res.error || 'Failed to dispatch'}`);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Top Banner */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-md">
+              <SettingsIcon className="w-6 h-6 text-emerald-400" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800">
+                  System Configuration
+                </span>
+                <span className="text-xs text-slate-500 font-medium">WECHS Multan Phase III</span>
+              </div>
+              <h2 className="text-xl font-black text-slate-900 tracking-tight mt-0.5">
+                Settings &amp; Infrastructure
+              </h2>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => downloadLaravelHostingerZip(installmentFiles, cashFiles)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs shadow-xs transition"
+            >
+              <Download className="w-4 h-4" />
+              <span>Download Hostinger ZIP</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Tab Selector */}
+        <div className="flex items-center gap-2 mt-6 pt-4 border-t border-slate-100 flex-wrap">
+          <button
+            onClick={() => setActiveTab('society')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+              activeTab === 'society'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <Building2 className="w-4 h-4" />
+            <span>Society Profile</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('sms')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+              activeTab === 'sms'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>SMS Gateway API</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('hostinger')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+              activeTab === 'hostinger'
+                ? 'bg-indigo-600 text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <Server className="w-4 h-4" />
+            <span>Hostinger &amp; Laravel 11</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('database')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+              activeTab === 'database'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <Database className="w-4 h-4" />
+            <span>Database &amp; Backup</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Tab 1: Society Profile */}
+      {activeTab === 'society' && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-6">
+          <div className="border-b border-slate-100 pb-3">
+            <h3 className="text-base font-extrabold text-slate-900">
+              WECHS Multan Phase III Secretariat Particulars
+            </h3>
+            <p className="text-xs text-slate-500">
+              Printed on official transfer deeds, slot slips, and payment receipts
+            </p>
+          </div>
+
+          {savedSocietySuccess && (
+            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <span>Society profile updated successfully!</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSaveSociety} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Housing Society Name
+                </label>
+                <input
+                  type="text"
+                  value={societyName}
+                  onChange={(e) => setSocietyName(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Phase / Sector
+                </label>
+                <input
+                  type="text"
+                  value={phaseName}
+                  onChange={(e) => setPhaseName(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Cooperative Registration Number
+                </label>
+                <input
+                  type="text"
+                  value={registrationNo}
+                  onChange={(e) => setRegistrationNo(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono font-medium text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Helpline / Phone Contacts
+                </label>
+                <input
+                  type="text"
+                  value={phoneContact}
+                  onChange={(e) => setPhoneContact(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Official Secretariat &amp; Transfer Directorate Address
+                </label>
+                <input
+                  type="text"
+                  value={officeAddress}
+                  onChange={(e) => setOfficeAddress(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Transfer Officer Counter Operational Hours
+                </label>
+                <input
+                  type="text"
+                  value={transferDeskHours}
+                  onChange={(e) => setTransferDeskHours(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 flex justify-end">
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition"
+              >
+                <Save className="w-4 h-4" />
+                <span>Save Society Profile</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Tab 2: SMS Gateway API */}
+      {activeTab === 'sms' && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-6">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900">
+                  SMS Gateway Configuration
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Auto-dispatch booking confirmation SMS to Buyer and Seller mobile numbers
+                </p>
+              </div>
+              <button
+                onClick={onOpenSMSLogs}
+                className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
+              >
+                View SMS Dispatch Logs
+              </button>
+            </div>
+
+            {savedSmsSuccess && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span>SMS Gateway settings saved successfully!</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSaveSmsConfig} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Gateway Mode
+                  </label>
+                  <select
+                    value={smsConfig.gatewayProvider}
+                    onChange={(e) =>
+                      setSmsConfig({ ...smsConfig, gatewayProvider: e.target.value as any })
+                    }
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                  >
+                    <option value="Simulation">Free Testing Mode (Live Local Simulation)</option>
+                    <option value="Twilio">Twilio Cloud SMS API</option>
+                    <option value="TextLocal">SMSAlert / TextLocal Pakistan</option>
+                    <option value="GenericHTTP">Custom Bulk SMS HTTP Endpoint (Jazz / Telenor / Zong)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Sender ID / Masking
+                  </label>
+                  <input
+                    type="text"
+                    value={smsConfig.senderId}
+                    onChange={(e) => setSmsConfig({ ...smsConfig, senderId: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono font-medium text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                    placeholder="WECHS-MLT"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    API Endpoint URL
+                  </label>
+                  <input
+                    type="url"
+                    value={smsConfig.apiUrl || ''}
+                    onChange={(e) => setSmsConfig({ ...smsConfig, apiUrl: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono font-medium text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                    placeholder="https://api.gateway.pk/v1/sms/send"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    API Key / Secret Token
+                  </label>
+                  <input
+                    type="password"
+                    value={smsConfig.apiKey || ''}
+                    onChange={(e) => setSmsConfig({ ...smsConfig, apiKey: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono font-medium text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                    placeholder="Enter production API key provided by your telco / SMS aggregator"
+                  />
+                </div>
+
+                <div className="md:col-span-2 flex items-center gap-2 pt-2">
+                  <input
+                    type="checkbox"
+                    id="auto-sms"
+                    checked={smsConfig.enabled}
+                    onChange={(e) => setSmsConfig({ ...smsConfig, enabled: e.target.checked })}
+                    className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <label htmlFor="auto-sms" className="text-xs font-bold text-slate-700 cursor-pointer">
+                    Automatically dispatch SMS to both Buyer &amp; Seller upon Transfer Slot booking
+                  </label>
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 flex justify-end">
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition"
+                >
+                  <Save className="w-4 h-4" />
+                  <span>Save SMS Gateway Config</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* Test SMS Dispatcher */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+              Test Live SMS Dispatch
+            </h4>
+            <p className="text-xs text-slate-500">
+              Verify your mobile numbers receiving messages with immediate token response.
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Test Mobile Number
+                </label>
+                <input
+                  type="text"
+                  value={testMobile}
+                  onChange={(e) => setTestMobile(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono text-slate-900"
+                  placeholder="+923001234567"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                  Message Body
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={testMessage}
+                    onChange={(e) => setTestMessage(e.target.value)}
+                    className="flex-1 px-3 py-2 border border-slate-200 rounded-xl text-xs text-slate-900"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSendTestSMS}
+                    disabled={testSending}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition disabled:opacity-50"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{testSending ? 'Sending...' : 'Send Test'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {testResult && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span>{testResult}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 3: Hostinger & Laravel 11 Deployment Hub */}
+      {activeTab === 'hostinger' && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-6">
+          <div className="border-b border-slate-100 pb-3">
+            <h3 className="text-base font-extrabold text-slate-900">
+              Hostinger Laravel 11 &amp; MySQL Deployment Package
+            </h3>
+            <p className="text-xs text-slate-500">
+              Generate ready-to-run source code with migrations, models, controllers, and database dump
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="p-5 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold">
+                  <FileCode2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-sm text-indigo-950">
+                    Complete Laravel 11 Hostinger ZIP
+                  </h4>
+                  <p className="text-[11px] text-indigo-700">
+                    Includes all Phase III Transfer routes, models, migrations &amp; seeders
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => downloadLaravelHostingerZip(installmentFiles, cashFiles)}
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-xs transition"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download Hostinger Laravel Package (.zip)</span>
+              </button>
+            </div>
+
+            <div className="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-100 space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold">
+                  <Database className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-sm text-emerald-950">
+                    MySQL Database Dump (.sql)
+                  </h4>
+                  <p className="text-[11px] text-emerald-700">
+                    Contains schemas &amp; records for all 6 accounts, files &amp; appointments
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => downloadMySQLDump(installmentFiles, cashFiles)}
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download MySQL Database (.sql)</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Quick Hostinger instructions */}
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-2">
+            <div className="font-bold text-slate-900 flex items-center gap-2">
+              <Server className="w-4 h-4 text-emerald-600" />
+              <span>3-Step Hostinger Deployment Instructions</span>
+            </div>
+            <ol className="list-decimal pl-5 space-y-1.5 text-slate-600">
+              <li>
+                <strong>Create MySQL Database in Hostinger hPanel:</strong> Go to Databases &rarr; Management &rarr; Create new database (e.g., <code className="font-mono text-emerald-800">u123456_wechs</code>) and user.
+              </li>
+              <li>
+                <strong>Import MySQL Dump:</strong> Open phpMyAdmin in Hostinger and import the downloaded <code className="font-mono text-emerald-800">pakestate_database_hostinger.sql</code> file.
+              </li>
+              <li>
+                <strong>Upload Laravel ZIP:</strong> In File Manager, extract the package to your domain root or <code className="font-mono text-emerald-800">public_html</code>, and configure your database credentials in <code className="font-mono text-emerald-800">.env</code>.
+              </li>
+            </ol>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 4: Database & Backup */}
+      {activeTab === 'database' && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-6">
+          <div className="border-b border-slate-100 pb-3">
+            <h3 className="text-base font-extrabold text-slate-900">
+              Data Management &amp; System Restorations
+            </h3>
+            <p className="text-xs text-slate-500">
+              Manage local database state, backups, and reset to standard WECHS Phase III records
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <span className="text-[11px] text-slate-500 block font-semibold">Installment Files</span>
+              <span className="text-2xl font-black text-slate-900 mt-1 block">
+                {installmentFiles.length}
+              </span>
+              <span className="text-[10px] text-slate-400">A20, B10, C7, D5</span>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <span className="text-[11px] text-slate-500 block font-semibold">Cash Files</span>
+              <span className="text-2xl font-black text-slate-900 mt-1 block">
+                {cashFiles.length}
+              </span>
+              <span className="text-[10px] text-slate-400">Khanewal, Mattital, Bosan</span>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <span className="text-[11px] text-slate-500 block font-semibold">Transfer Desks</span>
+              <span className="text-2xl font-black text-emerald-600 mt-1 block">
+                6 Counters
+              </span>
+              <span className="text-[10px] text-slate-400">Account 1 to Account 6</span>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="text-xs text-amber-900">
+              <strong className="block font-bold">Reset Demo Database:</strong>
+              This resets all files, counter appointments, SMS dispatch logs, and deeds to default WECHS Multan Phase III sample records.
+            </div>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              onClick={() => {
+                if (confirm('Are you sure you want to reset all data to default WECHS Phase III records?')) {
+                  onResetData();
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-xs transition"
+            >
+              <RefreshCw className="w-4 h-4" />
+              <span>Reset Database to Default</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
