@@ -1,0 +1,6 @@
+{
+  "name": "PakEstate File Manager - Installment & Cash Files",
+  "description": "Complete Real Estate Plot & File Management System for Installment Files (Wapda, Mepco, Govt, General Public in sizes A20, B10, C7, D5) and Cash Files (Khanewal Road, Mattital Road, Bosan Road Mozajat) with Hostinger Laravel & MySQL deployment package generator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

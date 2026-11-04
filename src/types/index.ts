@@ -1,0 +1,290 @@
+export type InstallmentCategory = 'Wapda' | 'Mapco' | 'Govt' | 'General Public';
+
+export type PlotSize = 'A20' | 'B10' | 'C7' | 'D5';
+
+export interface PlotSizeInfo {
+  code: PlotSize;
+  title: string;
+  marlas: number;
+  squareYards: number;
+  squareFeet: number;
+  typicalDimensions: string;
+}
+
+export const PLOT_SIZE_CONFIG: Record<PlotSize, PlotSizeInfo> = {
+  A20: {
+    code: 'A20',
+    title: '1 Kanal (20 Marla)',
+    marlas: 20,
+    squareYards: 500,
+    squareFeet: 4500,
+    typicalDimensions: '50 x 90 ft',
+  },
+  B10: {
+    code: 'B10',
+    title: '10 Marla',
+    marlas: 10,
+    squareYards: 250,
+    squareFeet: 2250,
+    typicalDimensions: '35 x 65 ft',
+  },
+  C7: {
+    code: 'C7',
+    title: '7 Marla',
+    marlas: 7,
+    squareYards: 175,
+    squareFeet: 1575,
+    typicalDimensions: '30 x 52.5 ft',
+  },
+  D5: {
+    code: 'D5',
+    title: '5 Marla',
+    marlas: 5,
+    squareYards: 125,
+    squareFeet: 1125,
+    typicalDimensions: '25 x 45 ft',
+  },
+};
+
+export type CashFileSite = 'Khanewal Road' | 'Mattital Road' | 'Bosan Road' | string;
+
+export interface Installment {
+  id: string;
+  installmentNo: number;
+  title: string; // e.g. "Down Payment", "1st Installment", "Balloting Due"
+  dueDate: string;
+  amountDue: number;
+  amountPaid: number;
+  paidDate?: string;
+  paymentMethod?: 'Cash' | 'Bank Pay Order' | 'Online Transfer' | 'Cheque';
+  bankName?: string;
+  receiptNo?: string;
+  transactionRef?: string;
+  status: 'Pending' | 'Paid' | 'Partial' | 'Overdue';
+  surcharge?: number;
+  remarks?: string;
+}
+
+export interface OwnerDetails {
+  fullName: string;
+  fatherOrHusbandName: string;
+  cnic: string; // Pakistan CNIC format: 36302-1234567-1
+  phone: string;
+  altPhone?: string;
+  email?: string;
+  address: string;
+  city: string;
+  nomineeName: string;
+  nomineeRelation: string;
+  nomineeCnic?: string;
+  photoUrl?: string;
+  idCardDocUrl?: string;
+}
+
+export interface FileTransferRecord {
+  id: string;
+  transferDate: string;
+  transferNo: string;
+  previousOwner: OwnerDetails;
+  newOwner: OwnerDetails;
+  transferFee: number;
+  affidavitNo: string;
+  status: 'Completed' | 'Pending Verification';
+  transferOfficer: string;
+  remarks?: string;
+}
+
+export type FileStatus = 'Active' | 'Complete' | 'Transferred' | 'Cancelled' | 'Blocked';
+
+export interface InstallmentFile {
+  id: string;
+  fileNo: string; // e.g., "WPD-A20-0104", "MPC-B10-0220"
+  membershipNo: string;
+  category: InstallmentCategory;
+  size: PlotSize;
+  bookingDate: string;
+  totalPrice: number;
+  downPayment: number;
+  installmentCount: number;
+  installmentFrequency: 'Monthly' | 'Quarterly' | 'Bi-Annual';
+  installments: Installment[];
+  currentOwner: OwnerDetails;
+  transferHistory: FileTransferRecord[];
+  status: FileStatus;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CashFile {
+  id: string;
+  fileNo: string; // e.g., "CF-BOS-0081"
+  site: CashFileSite;
+  mozajat: string; // Mauza (e.g., Mauza Bosan, Mauza Durana Langana, Mauza Mattital)
+  khasraNo?: string;
+  khatoniNo?: string;
+  khewatNo?: string;
+  sizeDescription: string; // e.g., "10 Marla", "1 Kanal (20 Marla)", "5 Marla"
+  marlas: number;
+  dimensions?: string;
+  bookingDate: string;
+  totalCashPrice: number;
+  tokenOrBayanaPaid: number;
+  remainingCashPayable: number;
+  paymentClearanceDate?: string;
+  paymentMethod: 'Cash' | 'Bank Pay Order' | 'Cross Cheque' | 'Wire Transfer';
+  bankReference?: string;
+  receiptNo: string;
+  currentOwner: OwnerDetails;
+  transferHistory: FileTransferRecord[];
+  registryIntiqalStatus: 'Pending' | 'In Process' | 'Registered / Intiqal Complete' | 'Fard Issued';
+  possessionStatus: 'Open File' | 'Demarcated' | 'Possession Handed Over';
+  status: FileStatus;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ==========================================
+// WECHS MULTAN PHASE III TRANSFER MODULE TYPES
+// ==========================================
+
+export type UserRole = 'super_admin' | 'admin' | 'transfer_officer';
+
+export interface TransferOfficerAccount {
+  id: string; // 'account1', 'account2', ..., 'account6'
+  accountKey: string; // 'account1'
+  accountNumber: string; // 'Account 1'
+  counterName: string; // 'Counter A'
+  officerName: string;
+  officerDesignation: string;
+  phone: string;
+  email: string;
+  roomNo: string;
+  status: 'Active' | 'On Leave' | 'Busy';
+}
+
+export interface UserSession {
+  id: string;
+  name: string;
+  role: UserRole;
+  accountId?: string; // Assigned if transfer_officer
+  accountLabel?: string;
+}
+
+export interface TransferSlotAppointment {
+  id: string;
+  tokenNumber: string; // e.g. "WECHS-TKN-0041"
+  slotDate: string; // YYYY-MM-DD
+  slotTime: string; // e.g. "10:30 AM"
+  accountId: string; // 'account1' to 'account6'
+  accountName: string; // 'Account 1 (Counter A)'
+  officerName: string;
+
+  // Essential required fields at time of booking:
+  buyerName: string;
+  buyerPhone: string;
+  sellerName: string;
+  sellerPhone: string;
+
+  // Optional hints or auto-matched file:
+  fileCategoryHint?: 'Installment' | 'Cash';
+  fileNoHint?: string;
+
+  status: 'Scheduled' | 'Arrived / In Counter' | 'Completed' | 'Cancelled';
+  smsNotificationSent: boolean;
+  smsSentAt?: string;
+  smsBuyerMessage?: string;
+  smsSellerMessage?: string;
+
+  // If application started:
+  transferApplicationId?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SMSLog {
+  id: string;
+  appointmentId?: string;
+  recipientType: 'Buyer' | 'Seller';
+  recipientName: string;
+  recipientPhone: string;
+  message: string;
+  status: 'Delivered' | 'Pending' | 'Failed';
+  gateway: string;
+  sentAt: string;
+  deliveryResponseCode?: string;
+}
+
+export interface TransferApplication {
+  id: string;
+  applicationNo: string; // e.g. "WECHS-PH3-APP-2026-0089"
+  appointmentId?: string;
+  tokenNumber?: string;
+  accountId: string;
+  counterName: string;
+  transferOfficerName: string;
+  applicationDate: string;
+
+  // File Classification
+  fileCategoryType: 'Installment' | 'Cash';
+
+  // Installment File particulars (if chosen)
+  installmentCategory?: InstallmentCategory; // Wapda, Mapco, Govt, General Public
+  installmentPlotSize?: PlotSize; // A20, B10, C7, D5
+  installmentFileNo?: string;
+
+  // Cash File particulars (if chosen)
+  cashSite?: CashFileSite; // Khanewal Road, Mattital Road, Bosan Road
+  cashMozajat?: string;
+  cashFileNo?: string;
+
+  // Matched file ID in system (for auto-fill and auto-mutation)
+  matchedFileId?: string;
+
+  // Seller Details
+  sellerName: string;
+  sellerFatherOrHusband: string;
+  sellerCnic: string;
+  sellerAddress: string;
+  sellerPhone: string;
+  sellerPhotoUrl?: string;
+  sellerIdCardUrl?: string;
+  sellerTransferFeeVoucherUrl?: string;
+  transferFeeAmount: number;
+  transferFeeVoucherNo: string;
+
+  // Buyer Details
+  buyerName: string;
+  buyerFatherOrHusband: string;
+  buyerCnic: string;
+  buyerAddress: string;
+  buyerPhone: string;
+  buyerPhotoUrl?: string;
+  buyerIdCardUrl?: string;
+  buyerNomineeName: string;
+  buyerNomineeRelation: string;
+  buyerNomineeCnic?: string;
+
+  // Physical verification & sign checklist
+  biometricThumbSellerCompleted: boolean;
+  signatureSellerCompleted: boolean;
+  biometricThumbBuyerCompleted: boolean;
+  signatureBuyerCompleted: boolean;
+  officerAttestationCompleted: boolean;
+
+  status: 'In Progress' | 'Completed' | 'Pending Verification';
+  remarks?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ActiveTab = 
+  | 'dashboard' 
+  | 'appointments'
+  | 'installment-files' 
+  | 'cash-files' 
+  | 'transfers' 
+  | 'sms-gateway'
+  | 'deployment-hub';
