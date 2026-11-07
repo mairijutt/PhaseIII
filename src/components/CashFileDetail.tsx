@@ -106,41 +106,41 @@ export const CashFileDetail: React.FC<CashFileDetailProps> = ({
         </div>
       </div>
 
-      {/* Financial deal summary cards */}
+      {/* Transfer & Site Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-            Total Cash Deal Price
+        <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-200 shadow-sm">
+          <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">
+            Transfer Fee Policy
           </span>
-          <div className="text-xl font-bold text-slate-900 mt-1">
-            {formatPKR(file.totalCashPrice)}
+          <div className="text-xl font-black text-emerald-950 mt-1">
+            Rs. 10,000
           </div>
-          <span className="text-[10px] text-slate-400 mt-1 block">
-            Receipt #{file.receiptNo}
+          <span className="text-[10px] text-emerald-700 mt-1 block font-medium">
+            Fixed Transfer Fee (WECHS Multan Phase III)
           </span>
         </div>
 
         <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
           <span className="text-[11px] font-semibold text-teal-700 uppercase tracking-wider block">
-            Token / Cash Received
+            Road Site
           </span>
-          <div className="text-xl font-bold text-teal-700 mt-1">
-            {formatPKR(file.tokenOrBayanaPaid)}
+          <div className="text-xl font-bold text-slate-900 mt-1">
+            {file.site}
           </div>
           <span className="text-[10px] text-slate-500 mt-1 block">
-            Via {file.paymentMethod}
+            Khanewal / Mattital / Bosan Road
           </span>
         </div>
 
         <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
-          <span className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider block">
-            Remaining Cash Balance
+          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+            Revenue Mozajat
           </span>
-          <div className="text-xl font-bold text-amber-600 mt-1">
-            {formatPKR(file.remainingCashPayable)}
+          <div className="text-xl font-bold text-slate-900 mt-1 truncate">
+            {file.mozajat}
           </div>
           <span className="text-[10px] text-slate-400 mt-1 block">
-            {file.remainingCashPayable === 0 ? 'Full Payment Cleared' : 'Payable upon Registry/Fard'}
+            Khasra: {file.khasraNo || 'Assigned'}
           </span>
         </div>
 

@@ -112,56 +112,56 @@ export const InstallmentFileDetail: React.FC<InstallmentFileDetailProps> = ({
         </div>
       </div>
 
-      {/* Financial Overview Cards */}
+      {/* Transfer & Specifications Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-200 shadow-sm">
+          <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">
+            Transfer Fee Policy
+          </span>
+          <div className="text-xl font-black text-emerald-950 mt-1">
+            Rs. 10,000
+          </div>
+          <span className="text-[10px] text-emerald-700 mt-1 block font-medium">
+            Fixed Transfer Fee (WECHS Multan Phase III)
+          </span>
+        </div>
+
         <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
           <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-            Total Plot Value
+            Quota Category
           </span>
           <div className="text-xl font-bold text-slate-900 mt-1">
-            {formatPKR(file.totalPrice)}
-          </div>
-          <span className="text-[10px] text-slate-400 mt-1 block">
-            {file.size} ({sizeInfo?.title})
-          </span>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
-          <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
-            Total Paid to Date
-          </span>
-          <div className="text-xl font-bold text-emerald-700 mt-1">
-            {formatPKR(totalPaid)}
+            {file.category}
           </div>
           <span className="text-[10px] text-slate-500 mt-1 block">
-            {progressPercent}% Cleared ({paidCount} of {file.installments.length} installments)
+            Wapda / Mapco / Govt / General Public
           </span>
         </div>
 
         <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
-          <span className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider block">
-            Outstanding Balance
+          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+            Plot Size Designation
           </span>
-          <div className="text-xl font-bold text-amber-600 mt-1">
-            {formatPKR(remainingBalance)}
+          <div className="text-xl font-bold text-slate-900 mt-1">
+            {file.size} ({sizeInfo?.title})
           </div>
           <span className="text-[10px] text-slate-400 mt-1 block">
-            {file.installments.length - paidCount} installments pending
+            {sizeInfo?.marlas} Marla • {sizeInfo?.typicalDimensions}
           </span>
         </div>
 
         <div className="bg-slate-900 rounded-xl p-4 text-white shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              Quota / Size
+              Transfer Eligibility
             </span>
             <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">
-              {file.category}
+              Verified
             </span>
           </div>
           <div className="mt-2">
-            <div className="text-base font-bold text-white">{sizeInfo?.title}</div>
-            <div className="text-[11px] text-slate-400">{sizeInfo?.typicalDimensions} ({sizeInfo?.marlas} Marla)</div>
+            <div className="text-base font-bold text-white">Transfer Ready</div>
+            <div className="text-[11px] text-emerald-400">Fixed Fee Rs. 10,000 on Execution</div>
           </div>
         </div>
       </div>

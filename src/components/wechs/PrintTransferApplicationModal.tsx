@@ -27,9 +27,9 @@ export const PrintTransferApplicationModal: React.FC<PrintTransferApplicationMod
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 print:p-0 print:bg-white print:fixed print:inset-0">
       <div className="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[96vh] print:max-h-none print:shadow-none print:border-none">
         {/* Top Control Bar (Hidden on Print) */}
-        <div className="px-6 py-3.5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 print:hidden shrink-0">
+        <div className="px-6 py-3.5 bg-[#293241] text-white flex items-center justify-between border-b border-[#3d5a80] print:hidden shrink-0">
           <div className="flex items-center gap-2">
-            <Printer className="w-5 h-5 text-emerald-400" />
+            <Printer className="w-5 h-5 text-[#98c1d9]" />
             <span className="font-bold text-sm">
               WECHS Multan Phase III - Official Transfer Deed &amp; Application Form
             </span>
@@ -37,14 +37,14 @@ export const PrintTransferApplicationModal: React.FC<PrintTransferApplicationMod
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition"
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#ee6c4d] hover:bg-[#e05837] text-white font-bold text-xs shadow-md shadow-[#ee6c4d]/25 transition"
             >
               <Printer className="w-4 h-4" />
               Print / Save as PDF
             </button>
             <button
               onClick={onClose}
-              className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition"
+              className="p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white transition"
             >
               <X className="w-5 h-5" />
             </button>
@@ -54,14 +54,23 @@ export const PrintTransferApplicationModal: React.FC<PrintTransferApplicationMod
         {/* Printable Document Body */}
         <div className="p-8 sm:p-10 overflow-y-auto print:p-0 print:overflow-visible space-y-5 text-xs text-slate-900 leading-normal">
           {/* Header & Emblem */}
-          <div className="text-center pb-4 border-b-2 border-slate-900 space-y-1">
-            <div className="text-[10px] uppercase font-bold tracking-widest text-emerald-800">
+          <div className="text-center pb-4 border-b-2 border-slate-900 space-y-2">
+            <div className="flex justify-center mb-3">
+              <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-2xl bg-white p-2 border-2 border-[#98c1d9] shadow-sm flex items-center justify-center">
+                <img
+                  src="/assets/aistudio/PHASE-III_logo_f401bc18.png"
+                  alt="W.E.C.H.S. Multan Phase-III Official Emblem"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            </div>
+            <div className="text-[10px] uppercase font-bold tracking-widest text-[#3d5a80]">
               Registered Under Cooperative Societies Act 1925 • Reg # 418/M
             </div>
-            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-slate-950 font-serif">
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-[#293241] font-serif">
               WAPDA EMPLOYEES COOPERATIVE HOUSING SOCIETY (WECHS) MULTAN
             </h1>
-            <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">
+            <h2 className="text-sm font-black text-[#3d5a80] uppercase tracking-wider">
               PHASE III TRANSFER &amp; MUTATION APPLICATION DEED
             </h2>
             <p className="text-[10px] text-slate-500">

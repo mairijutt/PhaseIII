@@ -191,10 +191,8 @@ export const QuickFileVerifyView: React.FC<QuickFileVerifyViewProps> = ({
                     </div>
 
                     <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-100">
-                      <span>Total: {formatPKR(file.totalPrice)}</span>
-                      <span className={remaining === 0 ? 'text-emerald-700 font-bold' : 'text-amber-700 font-bold'}>
-                        {remaining === 0 ? 'Paid in Full' : `Due: ${formatPKR(remaining)}`}
-                      </span>
+                      <span className="font-semibold text-slate-700">Quota: {file.category}</span>
+                      <span className="text-emerald-700 font-bold">Transfer Fee: Rs. 10,000</span>
                     </div>
                   </div>
                 );
@@ -232,7 +230,7 @@ export const QuickFileVerifyView: React.FC<QuickFileVerifyViewProps> = ({
 
                     <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-100">
                       <span className="truncate">Mauza: {file.mozajat}</span>
-                      <span className="font-bold text-teal-700">{formatPKR(file.totalCashPrice)}</span>
+                      <span className="font-bold text-teal-700">Transfer Fee: Rs. 10,000</span>
                     </div>
                   </div>
                 );
@@ -373,60 +371,27 @@ export const QuickFileVerifyView: React.FC<QuickFileVerifyViewProps> = ({
                   </div>
                 </div>
 
-                {/* 3. Financial Status & Transfer Eligibility */}
+                {/* 3. Transfer Fee & Mutation Clearance */}
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-                    3. Financial Clearance &amp; Transfer Eligibility
+                    3. Transfer Fee &amp; Mutation Clearance
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {selectedMatch.type === 'Installment' ? (
-                      (() => {
-                        const file = selectedMatch.file as InstallmentFile;
-                        const totalPaid = file.installments.reduce(
-                          (sum, i) => sum + (i.amountPaid || 0),
-                          0
-                        );
-                        const balance = file.totalPrice - totalPaid;
-                        return (
-                          <>
-                            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                              <span className="text-[10px] text-slate-400 uppercase font-semibold block">Total Price</span>
-                              <span className="text-xs font-bold text-slate-900">{formatPKR(file.totalPrice)}</span>
-                            </div>
-                            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                              <span className="text-[10px] text-slate-400 uppercase font-semibold block">Total Paid</span>
-                              <span className="text-xs font-bold text-emerald-700">{formatPKR(totalPaid)}</span>
-                            </div>
-                            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                              <span className="text-[10px] text-slate-400 uppercase font-semibold block">Outstanding</span>
-                              <span className={`text-xs font-bold ${balance === 0 ? 'text-emerald-700' : 'text-amber-700'}`}>
-                                {formatPKR(balance)}
-                              </span>
-                            </div>
-                          </>
-                        );
-                      })()
-                    ) : (
-                      (() => {
-                        const file = selectedMatch.file as CashFile;
-                        return (
-                          <>
-                            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                              <span className="text-[10px] text-slate-400 uppercase font-semibold block">Cash Price</span>
-                              <span className="text-xs font-bold text-slate-900">{formatPKR(file.totalCashPrice)}</span>
-                            </div>
-                            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                              <span className="text-[10px] text-slate-400 uppercase font-semibold block">Intiqal Status</span>
-                              <span className="text-xs font-bold text-teal-800">{file.registryIntiqalStatus}</span>
-                            </div>
-                            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                              <span className="text-[10px] text-slate-400 uppercase font-semibold block">Possession</span>
-                              <span className="text-xs font-bold text-slate-900">{file.possessionStatus}</span>
-                            </div>
-                          </>
-                        );
-                      })()
-                    )}
+                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                      <span className="text-[10px] text-emerald-700 uppercase font-bold block">Transfer Fee Rate</span>
+                      <span className="text-xs font-black text-emerald-950">Rs. 10,000 (Fixed Cost)</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                      <span className="text-[10px] text-slate-400 uppercase font-semibold block">Transfer Counter</span>
+                      <span className="text-xs font-bold text-slate-900">WECHS Multan Phase III</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                      <span className="text-[10px] text-slate-400 uppercase font-semibold block">Verification Status</span>
+                      <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        Eligible for Transfer Deed
+                      </span>
+                    </div>
                   </div>
                 </div>
 

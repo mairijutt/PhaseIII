@@ -1,1 +1,30 @@
 @import "tailwindcss";
+
+@layer base {
+  :root {
+    --brand-steel: #3d5a80;
+    --brand-powder: #98c1d9;
+    --brand-ice: #e0fbfc;
+    --brand-coral: #ee6c4d;
+    --brand-dark: #293241;
+  }
+}
+
+/* Custom Palette Utilities for WECHS Multan Phase III */
+.bg-brand-steel { background-color: #3d5a80; }
+.bg-brand-powder { background-color: #98c1d9; }
+.bg-brand-ice { background-color: #e0fbfc; }
+.bg-brand-coral { background-color: #ee6c4d; }
+.bg-brand-dark { background-color: #293241; }
+
+.text-brand-steel { color: #3d5a80; }
+.text-brand-powder { color: #98c1d9; }
+.text-brand-ice { color: #e0fbfc; }
+.text-brand-coral { color: #ee6c4d; }
+.text-brand-dark { color: #293241; }
+
+.border-brand-steel { border-color: #3d5a80; }
+.border-brand-powder { border-color: #98c1d9; }
+.border-brand-ice { border-color: #e0fbfc; }
+.border-brand-coral { border-color: #ee6c4d; }
+.border-brand-dark { border-color: #293241; }

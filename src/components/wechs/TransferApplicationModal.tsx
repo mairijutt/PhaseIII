@@ -26,6 +26,7 @@ import {
 } from '../../types';
 import { OFFICER_ACCOUNTS } from '../../data/initialData';
 import { findRegisteredFileByFileNo, formatPKR } from '../../services/storageService';
+import { PhotoUploader } from '../common/PhotoUploader';
 
 interface TransferApplicationModalProps {
   isOpen: boolean;
@@ -77,7 +78,7 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
   const [sellerPhone, setSellerPhone] = useState<string>(appointment?.sellerPhone || '');
   const [sellerPhotoUrl, setSellerPhotoUrl] = useState<string>('https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80');
   const [sellerIdCardUploaded, setSellerIdCardUploaded] = useState<boolean>(true);
-  const [transferFeeAmount, setTransferFeeAmount] = useState<number>(75000);
+  const [transferFeeAmount, setTransferFeeAmount] = useState<number>(10000);
   const [transferFeeVoucherNo, setTransferFeeVoucherNo] = useState<string>(`VCH-HBL-${Math.floor(100000 + Math.random() * 900000)}`);
   const [voucherUploaded, setVoucherUploaded] = useState<boolean>(true);
 
@@ -483,20 +484,21 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
               </div>
             </div>
 
-            {/* Seller Documents: Photo, ID card, Transfer Fee Voucher */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              <div className="p-3 rounded-lg bg-white border border-slate-200 flex items-center gap-3">
-                <img
-                  src={sellerPhotoUrl}
-                  alt="Seller"
-                  className="w-12 h-12 rounded-lg object-cover border border-slate-300"
-                />
-                <div>
-                  <span className="font-bold text-slate-800 block text-[11px]">Seller Photo</span>
-                  <span className="text-[10px] text-emerald-700 font-semibold">✓ Photo Attached</span>
-                </div>
-              </div>
+            {/* Dedicated Seller Photograph Upload Field */}
+            <div className="pt-2">
+              <PhotoUploader
+                label="Seller Photograph"
+                sublabel="Upload passport-size color photograph (JPG, JPEG, PNG, WEBP, Max 5MB)"
+                photoUrl={sellerPhotoUrl}
+                onPhotoUploaded={(url) => setSellerPhotoUrl(url)}
+                onPhotoRemoved={() => setSellerPhotoUrl('')}
+                required
+                roleHint="Transferor / Surrendering Owner"
+              />
+            </div>
 
+            {/* Seller Documents: ID card & Fixed Transfer Fee Voucher */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <div className="p-3 rounded-lg bg-white border border-slate-200 space-y-1">
                 <span className="font-bold text-slate-800 block text-[11px]">ID Card (CNIC) Copy</span>
                 <div className="flex items-center gap-1.5 text-emerald-700 font-semibold text-[11px]">
@@ -505,13 +507,13 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
                 </div>
               </div>
 
-              <div className="p-3 rounded-lg bg-white border border-slate-200 space-y-1">
-                <span className="font-bold text-slate-800 block text-[11px]">Transfer Fee Voucher</span>
+              <div className="p-3 rounded-lg bg-[#e0fbfc] border border-[#98c1d9] space-y-1">
+                <span className="font-bold text-[#293241] block text-[11px]">Transfer Fee Voucher (Fixed Cost)</span>
                 <div className="flex justify-between items-center text-[10px]">
-                  <span className="font-mono font-bold text-slate-800">{transferFeeVoucherNo}</span>
-                  <span className="font-black text-emerald-800">{formatPKR(transferFeeAmount)}</span>
+                  <span className="font-mono font-bold text-[#3d5a80]">{transferFeeVoucherNo}</span>
+                  <span className="font-black text-[#293241]">Rs. 10,000 (Paid)</span>
                 </div>
-                <div className="text-[10px] text-emerald-700 font-semibold">✓ Paid at HBL WECHS Branch</div>
+                <div className="text-[10px] text-[#3d5a80] font-semibold">✓ Paid at HBL WECHS Branch</div>
               </div>
             </div>
           </div>
@@ -629,26 +631,24 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
               </div>
             </div>
 
-            {/* Buyer Photo & ID Card */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-              <div className="p-3 rounded-lg bg-white border border-slate-200 flex items-center gap-3">
-                <img
-                  src={buyerPhotoUrl}
-                  alt="Buyer"
-                  className="w-12 h-12 rounded-lg object-cover border border-slate-300"
-                />
-                <div>
-                  <span className="font-bold text-slate-800 block text-[11px]">Buyer Photo</span>
-                  <span className="text-[10px] text-emerald-700 font-semibold">✓ Photo Attached</span>
-                </div>
-              </div>
+            {/* Dedicated Buyer Photograph Upload Field */}
+            <div className="pt-2">
+              <PhotoUploader
+                label="Buyer Photograph"
+                sublabel="Upload passport-size color photograph (JPG, JPEG, PNG, WEBP, Max 5MB)"
+                photoUrl={buyerPhotoUrl}
+                onPhotoUploaded={(url) => setBuyerPhotoUrl(url)}
+                onPhotoRemoved={() => setBuyerPhotoUrl('')}
+                required
+                roleHint="Transferee / New Allottee"
+              />
+            </div>
 
-              <div className="p-3 rounded-lg bg-white border border-slate-200 space-y-1">
-                <span className="font-bold text-slate-800 block text-[11px]">Buyer ID Card Copy</span>
-                <div className="flex items-center gap-1.5 text-emerald-700 font-semibold text-[11px]">
-                  <Check className="w-3.5 h-3.5" />
-                  <span>CNIC Attached &amp; Validated</span>
-                </div>
+            <div className="p-3 rounded-lg bg-white border border-slate-200 space-y-1">
+              <span className="font-bold text-slate-800 block text-[11px]">Buyer ID Card Copy</span>
+              <div className="flex items-center gap-1.5 text-emerald-700 font-semibold text-[11px]">
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                <span>CNIC Attached, Validated, and Original Inspected</span>
               </div>
             </div>
           </div>

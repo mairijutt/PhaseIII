@@ -176,12 +176,12 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
       {/* Quick Summary Strip */}
       <div className="flex flex-wrap items-center justify-between text-xs px-2 text-slate-600">
         <div>
-          Showing <strong>{filteredFiles.length}</strong> matching installment files
+          Showing <strong>{filteredFiles.length}</strong> registered installment files
         </div>
-        <div className="flex items-center gap-4">
-          <span>Booked: <strong className="text-slate-900">{formatPKR(totalBookedValue)}</strong></span>
-          <span>Collected: <strong className="text-emerald-700">{formatPKR(totalPaidValue)}</strong></span>
-          <span>Remaining: <strong className="text-amber-700">{formatPKR(Math.max(0, totalBookedValue - totalPaidValue))}</strong></span>
+        <div className="flex items-center gap-2">
+          <span className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[11px]">
+            Fixed Transfer Fee: Rs. 10,000
+          </span>
         </div>
       </div>
 
@@ -211,15 +211,13 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
                   <th className="py-3 px-4">Category</th>
                   <th className="py-3 px-4">Plot Size</th>
                   <th className="py-3 px-4">Allottee / CNIC</th>
-                  <th className="py-3 px-4">Financial Progress</th>
+                  <th className="py-3 px-4">Transfer Fee</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredFiles.map((file) => {
-                  const totalPaid = file.installments.reduce((sum, i) => sum + (i.amountPaid || 0), 0);
-                  const progressPct = file.totalPrice > 0 ? Math.min(100, Math.round((totalPaid / file.totalPrice) * 100)) : 0;
                   const sizeInfo = PLOT_SIZE_CONFIG[file.size];
 
                   return (
@@ -265,27 +263,14 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
                         </div>
                       </td>
 
-                      {/* Financial Progress */}
-                      <td className="py-3.5 px-4 min-w-[180px]">
-                        <div className="flex items-center justify-between text-[11px] mb-1">
-                          <span className="font-bold text-slate-800">{formatPKR(totalPaid)}</span>
-                          <span className="text-slate-400 text-[10px]">of {formatPKR(file.totalPrice)} ({progressPct}%)</span>
-                        </div>
-                        <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              progressPct >= 100
-                                ? 'bg-emerald-500'
-                                : progressPct > 50
-                                ? 'bg-teal-500'
-                                : 'bg-amber-500'
-                            }`}
-                            style={{ width: `${progressPct}%` }}
-                          />
-                        </div>
-                        <div className="text-[10px] text-slate-400 mt-1">
-                          Balance: {formatPKR(Math.max(0, file.totalPrice - totalPaid))}
-                        </div>
+                      {/* Fixed Transfer Fee */}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="font-mono font-black text-slate-900 block text-xs">
+                          Rs. 10,000
+                        </span>
+                        <span className="text-[10px] text-emerald-700 font-semibold">
+                          Fixed Transfer Fee
+                        </span>
                       </td>
 
                       {/* Status */}

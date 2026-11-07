@@ -66,9 +66,8 @@ export const CashFilesList: React.FC<CashFilesListProps> = ({
     return matchesSearch && matchesSite && matchesStatus;
   });
 
-  const totalCashDeals = filteredFiles.reduce((acc, f) => acc + f.totalCashPrice, 0);
-  const totalCashPaid = filteredFiles.reduce((acc, f) => acc + f.tokenOrBayanaPaid, 0);
-  const totalCashRemaining = filteredFiles.reduce((acc, f) => acc + f.remainingCashPayable, 0);
+  const fixedTransferFee = 10000;
+  const totalTransferFees = filteredFiles.length * fixedTransferFee;
 
   return (
     <div className="space-y-5">
@@ -152,9 +151,12 @@ export const CashFilesList: React.FC<CashFilesListProps> = ({
           Showing <strong>{filteredFiles.length}</strong> cash files
         </div>
         <div className="flex items-center gap-4">
-          <span>Total Deal Value: <strong className="text-slate-900">{formatPKR(totalCashDeals)}</strong></span>
-          <span>Cash Collected: <strong className="text-teal-700">{formatPKR(totalCashPaid)}</strong></span>
-          <span>Remaining: <strong className="text-amber-700">{formatPKR(totalCashRemaining)}</strong></span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200 font-medium">
+            Transfer Fee Policy: <strong className="font-bold text-emerald-900">Rs. 10,000 Fixed Cost</strong>
+          </span>
+          <span className="text-slate-500">
+            Total Transfer Revenue: <strong className="text-slate-900 font-bold">{formatPKR(totalTransferFees)}</strong>
+          </span>
         </div>
       </div>
 
@@ -185,7 +187,7 @@ export const CashFilesList: React.FC<CashFilesListProps> = ({
                   <th className="py-3 px-4">Mozajat (Mauza) / Khasra</th>
                   <th className="py-3 px-4">Plot / Land Area</th>
                   <th className="py-3 px-4">Buyer Particulars</th>
-                  <th className="py-3 px-4">Financial Status</th>
+                  <th className="py-3 px-4">Transfer Fee</th>
                   <th className="py-3 px-4">Registry / Intiqal</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
@@ -239,21 +241,15 @@ export const CashFilesList: React.FC<CashFilesListProps> = ({
                         </div>
                       </td>
 
-                      {/* Financial Status */}
+                      {/* Transfer Fee Status */}
                       <td className="py-3.5 px-4">
-                        <div className="font-bold text-slate-900">{formatPKR(file.totalCashPrice)}</div>
-                        <div className="text-[10px] text-slate-500">
-                          Paid: <strong className="text-teal-700">{formatPKR(file.tokenOrBayanaPaid)}</strong>
+                        <div className="font-bold text-slate-900">Rs. 10,000</div>
+                        <div className="text-[10px] text-teal-700 font-semibold">
+                          Fixed Transfer Fee
                         </div>
-                        {file.remainingCashPayable > 0 ? (
-                          <div className="text-[10px] text-amber-600 font-semibold">
-                            Bal: {formatPKR(file.remainingCashPayable)}
-                          </div>
-                        ) : (
-                          <span className="inline-block px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800">
-                            100% Cleared
-                          </span>
-                        )}
+                        <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800">
+                          Transfer Ready
+                        </span>
                       </td>
 
                       {/* Registry Status */}

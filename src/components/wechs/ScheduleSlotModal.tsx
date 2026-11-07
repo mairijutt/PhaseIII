@@ -113,28 +113,32 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
       <div className="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[94vh]">
         {/* Header */}
-        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center shadow-md">
-              <Calendar className="w-5 h-5 text-white" />
+        <div className="px-6 py-4 bg-[#293241] text-white flex items-center justify-between border-b border-[#3d5a80] shrink-0">
+          <div className="flex items-center gap-3.5">
+            <div className="w-14 h-14 rounded-xl bg-white p-1 border-2 border-[#98c1d9] flex items-center justify-center shadow-md shrink-0">
+              <img
+                src="/assets/aistudio/PHASE-III_logo_f401bc18.png"
+                alt="W.E.C.H.S."
+                className="w-full h-full object-contain"
+              />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-extrabold text-white">
+                <h3 className="text-base font-black text-white">
                   Schedule Transfer Slot
                 </h3>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                <span className="px-2 py-0.5 rounded text-[10px] font-black bg-[#ee6c4d] text-white shadow-2xs">
                   WECHS Phase III
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[#98c1d9]">
                 Book appointment &amp; auto-dispatch confirmation SMS to Buyer and Seller
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition"
+            className="p-1.5 rounded-lg hover:bg-white/10 text-[#98c1d9] hover:text-white transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -340,9 +344,9 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
             <button
               type="submit"
               disabled={isSendingSMS}
-              className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-md shadow-emerald-950/20 transition flex items-center gap-2"
+              className="px-5 py-2.5 rounded-xl bg-[#ee6c4d] hover:bg-[#e05837] text-white font-black shadow-md shadow-[#ee6c4d]/30 transition flex items-center gap-2"
             >
-              <Check className="w-4 h-4" />
+              <Check className="w-4 h-4 text-white" />
               {isSendingSMS ? 'Dispatching SMS...' : 'Confirm Slot & Send SMS'}
             </button>
           </div>

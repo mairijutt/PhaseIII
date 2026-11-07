@@ -31,13 +31,14 @@ interface FilesListViewProps {
   transferApplications: TransferApplication[];
   onSelectInstallmentFile: (file: InstallmentFile) => void;
   onSelectCashFile: (file: CashFile) => void;
-  onNewInstallmentFile: () => void;
-  onNewCashFile: () => void;
+  onAddNewFile?: () => void;
+  onNewInstallmentFile?: () => void;
+  onNewCashFile?: () => void;
   onRecordInstallmentPayment: (file: InstallmentFile) => void;
   onRecordCashPayment: (file: CashFile) => void;
   onTransferInstallmentFile: (file: InstallmentFile) => void;
   onTransferCashFile: (file: CashFile) => void;
-  onPrintInstallmentLedger: (file: InstallmentFile) => void;
+  onPrintInstallmentLedger?: (file: InstallmentFile) => void;
   onPrintTransferApp: (app: TransferApplication) => void;
   onStartDirectTransfer: () => void;
   onDeleteInstallmentFile?: (id: string) => void;
@@ -53,6 +54,7 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
   transferApplications,
   onSelectInstallmentFile,
   onSelectCashFile,
+  onAddNewFile,
   onNewInstallmentFile,
   onNewCashFile,
   onRecordInstallmentPayment,
@@ -71,19 +73,19 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Header Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5">
+      <div className="bg-white rounded-2xl border border-[#98c1d9]/60 shadow-xs p-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-200">
-                WECHS Multan Phase III
+              <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-[#e0fbfc] text-[#293241] border border-[#98c1d9]">
+                W.E.C.H.S. Multan Phase III
               </span>
-              <span className="text-xs text-slate-500 font-medium">Master Land &amp; Files Register</span>
+              <span className="text-xs text-[#3d5a80] font-medium">Master Land &amp; Files Register</span>
             </div>
-            <h2 className="text-xl font-black text-slate-900 tracking-tight mt-1">
+            <h2 className="text-xl font-black text-[#293241] tracking-tight mt-1">
               Phase III Files Portfolio
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#3d5a80] mt-0.5">
               Installment Quota Files (Wapda, Mapco, Govt, General Public) &amp; Cash Road Files (Khanewal, Mattital, Bosan)
             </p>
           </div>
@@ -91,28 +93,18 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
           {/* Action buttons for Super Admin and Admin */}
           <div className="flex items-center gap-2 flex-wrap">
             {canAddFiles && (
-              <>
-                <button
-                  onClick={onNewInstallmentFile}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition"
-                  title="Add New Installment File"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add Installment File</span>
-                </button>
-                <button
-                  onClick={onNewCashFile}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-bold text-xs shadow-xs transition"
-                  title="Add New Cash File"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add Cash File</span>
-                </button>
-              </>
+              <button
+                onClick={onAddNewFile || onNewInstallmentFile}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#3d5a80] hover:bg-[#293241] text-white font-bold text-xs shadow-sm transition"
+                title="Add New File"
+              >
+                <Plus className="w-4 h-4 text-[#e0fbfc]" />
+                <span>+ Add File</span>
+              </button>
             )}
             <button
               onClick={onStartDirectTransfer}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border-2 border-[#3d5a80] text-[#3d5a80] hover:bg-[#e0fbfc] font-bold text-xs transition"
             >
               <span>+ Transfer Application</span>
             </button>
@@ -120,13 +112,13 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
         </div>
 
         {/* Sub-tab Navigation */}
-        <div className="flex items-center gap-2 mt-5 pt-4 border-t border-slate-100">
+        <div className="flex items-center gap-2 mt-5 pt-4 border-t border-slate-100 flex-wrap">
           <button
             onClick={() => setSubTab('installment')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
               subTab === 'installment'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                ? 'bg-[#3d5a80] text-white shadow-xs'
+                : 'text-slate-600 hover:bg-[#e0fbfc]/30 hover:text-[#293241]'
             }`}
           >
             <Layers className="w-4 h-4" />
@@ -146,8 +138,8 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
             onClick={() => setSubTab('cash')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
               subTab === 'cash'
-                ? 'bg-teal-700 text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                ? 'bg-[#3d5a80] text-white shadow-xs'
+                : 'text-slate-600 hover:bg-[#e0fbfc]/30 hover:text-[#293241]'
             }`}
           >
             <Banknote className="w-4 h-4" />
@@ -167,8 +159,8 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
             onClick={() => setSubTab('transfers')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
               subTab === 'transfers'
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                ? 'bg-[#3d5a80] text-white shadow-xs'
+                : 'text-slate-600 hover:bg-[#e0fbfc]/30 hover:text-[#293241]'
             }`}
           >
             <FileCheck2 className="w-4 h-4" />
@@ -191,7 +183,7 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
         <InstallmentFilesList
           files={installmentFiles}
           onSelectFile={onSelectInstallmentFile}
-          onNewFile={onNewInstallmentFile}
+          onNewFile={onAddNewFile || onNewInstallmentFile || (() => {})}
           onPayInstallment={onRecordInstallmentPayment}
           onTransferFile={onTransferInstallmentFile}
           onDeleteFile={onDeleteInstallmentFile || (() => {})}
@@ -203,7 +195,7 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
         <CashFilesList
           files={cashFiles}
           onSelectFile={onSelectCashFile}
-          onNewFile={onNewCashFile}
+          onNewFile={onAddNewFile || onNewCashFile || (() => {})}
           onRecordCashPayment={onRecordCashPayment}
           onTransferFile={onTransferCashFile}
           onDeleteFile={onDeleteCashFile || (() => {})}

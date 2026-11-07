@@ -151,6 +151,23 @@ export interface CashFile {
 
 export type UserRole = 'super_admin' | 'admin' | 'transfer_officer';
 
+export interface SystemUser {
+  id: string;
+  username: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  accountId?: string; // Assigned if transfer_officer (e.g. 'account1')
+  accountLabel?: string;
+  phone: string;
+  roomNo?: string;
+  designation: string;
+  passwordHash: string; // Plain/hash for auth check
+  status: 'active' | 'inactive';
+  createdAt: string;
+  lastLoginAt?: string;
+}
+
 export interface TransferOfficerAccount {
   id: string; // 'account1', 'account2', ..., 'account6'
   accountKey: string; // 'account1'
@@ -166,10 +183,45 @@ export interface TransferOfficerAccount {
 
 export interface UserSession {
   id: string;
+  username: string;
+  email: string;
   name: string;
   role: UserRole;
   accountId?: string; // Assigned if transfer_officer
   accountLabel?: string;
+  token?: string;
+  loginTime?: string;
+}
+
+export type AuditActionType =
+  | 'LOGIN'
+  | 'LOGOUT'
+  | 'FAILED_LOGIN'
+  | 'CREATE_FILE'
+  | 'UPDATE_FILE'
+  | 'DELETE_FILE'
+  | 'SCHEDULE_SLOT'
+  | 'CANCEL_SLOT'
+  | 'EXECUTE_TRANSFER'
+  | 'UPLOAD_PHOTOGRAPH'
+  | 'CREATE_USER'
+  | 'UPDATE_USER'
+  | 'TOGGLE_USER_STATUS'
+  | 'DELETE_USER'
+  | 'UPDATE_SETTINGS'
+  | 'DISPATCH_SMS';
+
+export interface AuditLog {
+  id: string;
+  userId: string;
+  userName: string;
+  userRole: UserRole;
+  action: AuditActionType;
+  targetType: 'file' | 'appointment' | 'application' | 'user' | 'setting' | 'auth' | 'sms';
+  targetId?: string;
+  details: string;
+  ipAddress?: string;
+  timestamp: string;
 }
 
 export interface TransferSlotAppointment {
@@ -316,5 +368,9 @@ export type ActiveTab =
   | 'transfer-schedule' 
   | 'files-list' 
   | 'quick-verify' 
+  | 'sms-logs'
+  | 'audit-logs'
   | 'user-management' 
-  | 'settings';
+  | 'settings'
+  | 'add-file'
+  | 'transfer-application';

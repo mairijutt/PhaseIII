@@ -294,9 +294,13 @@ export const saveTransferApplications = (apps: TransferApplication[]): void => {
 export const getDefaultSession = (): UserSession => {
   return {
     id: 'user-super-admin',
+    username: 'superadmin',
+    email: 'admin@wechs.multan.pk',
     name: 'Chaudhary Umair (Director General)',
     role: 'super_admin',
     accountLabel: 'Super Admin Access',
+    token: 'WECHS-AUTH-INIT-001',
+    loginTime: '2026-11-06T08:00:00Z',
   };
 };
 
