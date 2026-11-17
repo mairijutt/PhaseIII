@@ -9,15 +9,13 @@ import {
   Plus, 
   ChevronLeft, 
   ChevronDown, 
-  CheckCircle2, 
-  FileCheck2,
-  Banknote,
   MessageSquare,
   LogOut,
-  Activity
+  Activity,
+  Globe,
+  FileCheck2
 } from 'lucide-react';
 import { ActiveTab, UserSession, InstallmentCategory, CashFileSite } from '../types';
-import { OFFICER_ACCOUNTS } from '../data/initialData';
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -37,6 +35,7 @@ interface SidebarProps {
   cashCount: number;
   transferCount: number;
   smsCount: number;
+  pendingManagerCount?: number;
   isCollapsed: boolean;
   setIsCollapsed: (collapsed: boolean) => void;
   isMobileOpen: boolean;
@@ -63,15 +62,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
   cashCount,
   transferCount,
   smsCount,
+  pendingManagerCount = 0,
   isCollapsed,
   setIsCollapsed,
   isMobileOpen,
   setIsMobileOpen,
 }) => {
-  const [showUserSwitcher, setShowUserSwitcher] = useState(false);
   const [showFilesSubmenu, setShowFilesSubmenu] = useState(false);
 
+  const isTransferManager = currentUser.role === 'transfer_manager';
   const canAddFiles = currentUser.role === 'super_admin' || currentUser.role === 'admin';
+  const canScheduleSlots = currentUser.role !== 'transfer_manager';
   const totalFilesCount = installmentCount + cashCount;
 
   const handleNavClick = (tab: ActiveTab) => {
@@ -91,7 +92,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Left Sidebar Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 bg-[#293241] text-slate-100 border-r border-[#3d5a80]/60 flex flex-col transition-all duration-300 ease-in-out ${
+        className={`fixed top-0 bottom-0 left-0 z-50 bg-[#293241] text-slate-100 border-r border-[#3d5a80]/60 flex flex-col transition-all duration-300 ease-in-out print:hidden ${
           isMobileOpen ? 'translate-x-0 w-72' : '-translate-x-full lg:translate-x-0'
         } ${isCollapsed ? 'lg:w-20' : 'lg:w-72'}`}
       >
@@ -139,37 +140,45 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         </div>
 
-        {/* Primary Action Button: Schedule Transfer Slot */}
-        <div className="p-3 shrink-0">
-          {!isCollapsed ? (
-            <button
-              onClick={() => {
-                onScheduleSlot();
-                setIsMobileOpen(false);
-              }}
-              className="w-full flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl bg-[#ee6c4d] hover:bg-[#e05837] text-white font-extrabold text-xs shadow-md shadow-[#ee6c4d]/25 border border-[#ee6c4d]/50 transition group"
-            >
-              <Calendar className="w-4 h-4 text-white" />
-              <span>Schedule Transfer Slot</span>
-            </button>
-          ) : (
-            <button
-              onClick={() => onScheduleSlot()}
-              className="w-full h-11 rounded-xl bg-[#ee6c4d] hover:bg-[#e05837] text-white flex items-center justify-center shadow-md shadow-[#ee6c4d]/25 transition"
-              title="Schedule Transfer Slot"
-            >
-              <Calendar className="w-5 h-5 text-white" />
-            </button>
-          )}
-        </div>
+        {/* Primary Action Button: Schedule Transfer Slot (hidden for Transfer Manager) */}
+        {canScheduleSlots && (
+          <div className="p-3 shrink-0">
+            {!isCollapsed ? (
+              <button
+                onClick={() => {
+                  onScheduleSlot();
+                  setIsMobileOpen(false);
+                }}
+                className="w-full flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl bg-[#ee6c4d] hover:bg-[#e05837] text-white font-extrabold text-xs shadow-md shadow-[#ee6c4d]/25 border border-[#ee6c4d]/50 transition group"
+              >
+                <Calendar className="w-4 h-4 text-white" />
+                <span>Schedule Transfer Slot</span>
+              </button>
+            ) : (
+              <button
+                onClick={() => onScheduleSlot()}
+                className="w-full h-11 rounded-xl bg-[#ee6c4d] hover:bg-[#e05837] text-white flex items-center justify-center shadow-md shadow-[#ee6c4d]/25 transition"
+                title="Schedule Transfer Slot"
+              >
+                <Calendar className="w-5 h-5 text-white" />
+              </button>
+            )}
+          </div>
+        )}
 
-        {/* Super Admin Navigation Menu */}
+        {/* Navigation Menu */}
         <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1.5 scrollbar-thin scrollbar-thumb-[#3d5a80]">
           {!isCollapsed && (
             <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-[#98c1d9] mb-2 flex items-center justify-between">
               <span>Main Menu</span>
               <span className="text-[9px] px-2 py-0.5 rounded bg-[#3d5a80] text-[#e0fbfc] font-mono border border-[#98c1d9]/40">
-                {currentUser.role === 'super_admin' ? 'Super Admin' : currentUser.role === 'admin' ? 'Admin' : 'Officer'}
+                {currentUser.role === 'super_admin'
+                  ? 'Super Admin'
+                  : currentUser.role === 'admin'
+                  ? 'Admin'
+                  : isTransferManager
+                  ? 'Manager'
+                  : 'Officer'}
               </span>
             </div>
           )}
@@ -188,26 +197,51 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {!isCollapsed && <span className="truncate">Dashboard</span>}
           </button>
 
-          {/* 2. Transfer Schedule - accessible to all */}
-          <button
-            onClick={() => handleNavClick('transfer-schedule')}
-            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition ${
-              activeTab === 'transfer-schedule'
-                ? 'bg-[#3d5a80] text-white border border-[#98c1d9]/60 font-bold shadow-xs'
-                : 'text-slate-300 hover:text-white hover:bg-[#3d5a80]/30'
-            }`}
-            title="Transfer Schedule"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <Calendar className={`w-4 h-4 shrink-0 ${activeTab === 'transfer-schedule' ? 'text-[#e0fbfc]' : 'text-[#98c1d9]'}`} />
-              {!isCollapsed && <span className="truncate">Transfer Schedule</span>}
-            </div>
-            {!isCollapsed && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#e0fbfc]/20 text-[#e0fbfc] border border-[#98c1d9]/40">
-                {appointmentCount}
-              </span>
-            )}
-          </button>
+          {/* Saved Transfer Deeds - Transfer Manager, Admin, Super Admin */}
+          {(isTransferManager || currentUser.role === 'super_admin' || currentUser.role === 'admin') && (
+            <button
+              onClick={() => handleNavClick('transfer-manager')}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition ${
+                activeTab === 'transfer-manager'
+                  ? 'bg-[#3d5a80] text-white border border-[#98c1d9]/60 font-bold shadow-xs'
+                  : 'text-slate-300 hover:text-white hover:bg-[#3d5a80]/30'
+              }`}
+              title="Saved Transfer Deeds"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <FileCheck2 className={`w-4 h-4 shrink-0 ${activeTab === 'transfer-manager' ? 'text-[#e0fbfc]' : 'text-[#98c1d9]'}`} />
+                {!isCollapsed && <span className="truncate">Saved Transfer Deeds</span>}
+              </div>
+              {!isCollapsed && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#ee6c4d]/20 text-[#ffd3c7] border border-[#ee6c4d]/40">
+                  {pendingManagerCount} Pending
+                </span>
+              )}
+            </button>
+          )}
+
+          {/* 2. Transfer Schedule - Super Admin, Admin & Officer */}
+          {!isTransferManager && (
+            <button
+              onClick={() => handleNavClick('transfer-schedule')}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition ${
+                activeTab === 'transfer-schedule'
+                  ? 'bg-[#3d5a80] text-white border border-[#98c1d9]/60 font-bold shadow-xs'
+                  : 'text-slate-300 hover:text-white hover:bg-[#3d5a80]/30'
+              }`}
+              title="Transfer Schedule"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Calendar className={`w-4 h-4 shrink-0 ${activeTab === 'transfer-schedule' ? 'text-[#e0fbfc]' : 'text-[#98c1d9]'}`} />
+                {!isCollapsed && <span className="truncate">Transfer Schedule</span>}
+              </div>
+              {!isCollapsed && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#e0fbfc]/20 text-[#e0fbfc] border border-[#98c1d9]/40">
+                  {appointmentCount}
+                </span>
+              )}
+            </button>
+          )}
 
           {/* 3. Files list - Super Admin & Admin only */}
           {(currentUser.role === 'super_admin' || currentUser.role === 'admin') && (
@@ -269,7 +303,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
 
           {/* Quick File Verify - Accessible to Super Admin & Admin only */}
-          {currentUser.role !== 'transfer_officer' && (
+          {(currentUser.role === 'super_admin' || currentUser.role === 'admin') && (
             <button
               onClick={() => handleNavClick('quick-verify')}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-xs transition ${
@@ -284,26 +318,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           )}
 
-          {/* 5. SMS Logs - accessible to all */}
-          <button
-            onClick={() => handleNavClick('sms-logs')}
-            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition ${
-              activeTab === 'sms-logs'
-                ? 'bg-[#3d5a80] text-white border border-[#98c1d9]/60 font-bold shadow-xs'
-                : 'text-slate-300 hover:text-white hover:bg-[#3d5a80]/30'
-            }`}
-            title="SMS Logs"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <MessageSquare className={`w-4 h-4 shrink-0 ${activeTab === 'sms-logs' ? 'text-[#e0fbfc]' : 'text-[#98c1d9]'}`} />
-              {!isCollapsed && <span className="truncate">SMS Logs</span>}
-            </div>
-            {!isCollapsed && (
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#e0fbfc]/20 text-[#e0fbfc] border border-[#98c1d9]/40">
-                {smsCount} Sent
-              </span>
-            )}
-          </button>
+          {/* 5. SMS Logs - Super Admin, Admin, Officer */}
+          {!isTransferManager && (
+            <button
+              onClick={() => handleNavClick('sms-logs')}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition ${
+                activeTab === 'sms-logs'
+                  ? 'bg-[#3d5a80] text-white border border-[#98c1d9]/60 font-bold shadow-xs'
+                  : 'text-slate-300 hover:text-white hover:bg-[#3d5a80]/30'
+              }`}
+              title="SMS Logs"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <MessageSquare className={`w-4 h-4 shrink-0 ${activeTab === 'sms-logs' ? 'text-[#e0fbfc]' : 'text-[#98c1d9]'}`} />
+                {!isCollapsed && <span className="truncate">SMS Logs</span>}
+              </div>
+              {!isCollapsed && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#e0fbfc]/20 text-[#e0fbfc] border border-[#98c1d9]/40">
+                  {smsCount} Sent
+                </span>
+              )}
+            </button>
+          )}
 
           {/* 6. User Management - Super Admin only */}
           {currentUser.role === 'super_admin' && (
@@ -374,15 +410,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
 
-        {/* User Role & Account Switcher Footer */}
+        {/* Authenticated User & IP Session Footer */}
         <div className="p-3 border-t border-[#3d5a80]/60 bg-[#293241] shrink-0 relative">
-          <div
-            onClick={() => setShowUserSwitcher(!showUserSwitcher)}
-            className="flex items-center justify-between p-2 rounded-xl bg-[#202834] hover:bg-[#1a212b] border border-[#3d5a80]/60 cursor-pointer transition"
-          >
+          <div className="flex items-center justify-between p-2 rounded-xl bg-[#202834] border border-[#3d5a80]/60 transition">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-[#3d5a80] border border-[#98c1d9]/40 text-[#e0fbfc] flex items-center justify-center font-bold text-xs shrink-0 shadow-inner">
-                {currentUser.role === 'super_admin' ? 'SA' : currentUser.role === 'admin' ? 'AD' : 'TO'}
+                {currentUser.role === 'super_admin'
+                  ? 'SA'
+                  : currentUser.role === 'admin'
+                  ? 'AD'
+                  : currentUser.role === 'transfer_manager'
+                  ? 'TM'
+                  : 'TO'}
               </div>
               {!isCollapsed && (
                 <div className="min-w-0 leading-tight">
@@ -393,6 +432,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <span className="w-1.5 h-1.5 rounded-full bg-[#ee6c4d]" />
                     {currentUser.accountLabel || currentUser.role}
                   </div>
+                  {currentUser.loginIp && (
+                    <div className="text-[9px] text-emerald-300 font-mono truncate flex items-center gap-1 mt-0.5">
+                      <Globe className="w-2.5 h-2.5 shrink-0" />
+                      <span>IP: {currentUser.loginIp}</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -410,113 +455,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <LogOut className="w-3.5 h-3.5 shrink-0" />
               {!isCollapsed && <span>Sign Out</span>}
             </button>
-          )}
-
-          {/* Account & Role Switcher Popup */}
-          {showUserSwitcher && !isCollapsed && (
-            <div className="absolute bottom-full left-3 right-3 mb-2 bg-[#202834] border border-[#3d5a80] rounded-2xl shadow-2xl p-2 z-50 text-xs space-y-1">
-              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#98c1d9] border-b border-[#3d5a80]/60">
-                Switch Operational Account
-              </div>
-
-              {/* Super Admin */}
-              <button
-                onClick={() => {
-                  onSwitchUser({
-                    id: 'usr-super-admin',
-                    username: 'superadmin',
-                    email: 'admin@wechs.multan.pk',
-                    name: 'Chaudhary Umair (Director General)',
-                    role: 'super_admin',
-                    accountLabel: 'Super Admin Access',
-                    token: 'WECHS-AUTH-SWITCH-SA',
-                    loginTime: new Date().toISOString(),
-                  });
-                  setShowUserSwitcher(false);
-                }}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition ${
-                  currentUser.role === 'super_admin'
-                    ? 'bg-[#3d5a80] text-[#e0fbfc] font-bold border border-[#98c1d9]/40'
-                    : 'text-slate-300 hover:bg-[#293241]'
-                }`}
-              >
-                <div>
-                  <div className="font-bold">Super Admin</div>
-                  <div className="text-[10px] text-[#98c1d9]">Director General (Add Files &amp; All 6 Desks)</div>
-                </div>
-                {currentUser.role === 'super_admin' && <CheckCircle2 className="w-3.5 h-3.5 text-[#ee6c4d]" />}
-              </button>
-
-              {/* Admin */}
-              <button
-                onClick={() => {
-                  onSwitchUser({
-                    id: 'usr-admin',
-                    username: 'admin',
-                    email: 'operations@wechs.multan.pk',
-                    name: 'Rana Tariq Assistant Registrar',
-                    role: 'admin',
-                    accountLabel: 'Admin Access',
-                    token: 'WECHS-AUTH-SWITCH-AD',
-                    loginTime: new Date().toISOString(),
-                  });
-                  setShowUserSwitcher(false);
-                }}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition ${
-                  currentUser.role === 'admin'
-                    ? 'bg-[#3d5a80] text-[#e0fbfc] font-bold border border-[#98c1d9]/40'
-                    : 'text-slate-300 hover:bg-[#293241]'
-                }`}
-              >
-                <div>
-                  <div className="font-bold">Admin</div>
-                  <div className="text-[10px] text-[#98c1d9]">Can schedule for any of 6 Accounts</div>
-                </div>
-                {currentUser.role === 'admin' && <CheckCircle2 className="w-3.5 h-3.5 text-[#ee6c4d]" />}
-              </button>
-
-              <div className="px-2 pt-2 pb-1 text-[9px] font-bold uppercase tracking-wider text-[#98c1d9] border-t border-[#3d5a80]/60">
-                Transfer Officers (6 Desks)
-              </div>
-
-              {/* 6 Officer Accounts */}
-              <div className="max-h-40 overflow-y-auto space-y-0.5">
-                {OFFICER_ACCOUNTS.map((acc, idx) => {
-                  const isCurrent =
-                    currentUser.role === 'transfer_officer' && currentUser.accountId === acc.id;
-                  return (
-                    <button
-                      key={acc.id}
-                      onClick={() => {
-                        onSwitchUser({
-                          id: `usr-officer-${idx + 1}`,
-                          username: `officer${idx + 1}`,
-                          email: acc.email || `officer${idx + 1}@wechs.multan.pk`,
-                          name: `${acc.officerName} (${acc.accountNumber})`,
-                          role: 'transfer_officer',
-                          accountId: acc.id,
-                          accountLabel: `${acc.accountNumber} (${acc.counterName})`,
-                          token: `WECHS-AUTH-SWITCH-TO${idx + 1}`,
-                          loginTime: new Date().toISOString(),
-                        });
-                        setShowUserSwitcher(false);
-                      }}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition ${
-                        isCurrent
-                          ? 'bg-[#3d5a80] text-[#e0fbfc] font-bold border border-[#98c1d9]/40'
-                          : 'text-slate-300 hover:bg-[#293241]'
-                      }`}
-                    >
-                      <div className="truncate">
-                        <span className="font-bold">{acc.accountNumber}</span>: {acc.officerName}
-                        <div className="text-[10px] text-[#98c1d9] truncate">{acc.counterName}</div>
-                      </div>
-                      {isCurrent && <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#ee6c4d]" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
           )}
         </div>
       </aside>

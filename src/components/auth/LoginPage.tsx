@@ -1,39 +1,67 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Lock, 
   User, 
   Eye, 
   EyeOff, 
   ShieldCheck, 
-  Building2, 
   ArrowRight, 
   AlertCircle,
   KeyRound,
-  CheckCircle2,
   Users
 } from 'lucide-react';
-import { login, DEFAULT_SYSTEM_USERS } from '../../services/authService';
-import { UserSession } from '../../types';
+import { login, getSystemUsers } from '../../services/authService';
+import { detectClientIp } from '../../services/ipService';
+import { SystemUser, UserSession } from '../../types';
 
 interface LoginPageProps {
   onLoginSuccess: (session: UserSession) => void;
+  initialNotice?: string | null;
 }
 
-export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
+export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, initialNotice }) => {
   const [username, setUsername] = useState('superadmin');
   const [password, setPassword] = useState('Admin@123');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialNotice || null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const detectedIpRef = useRef<string | null>(null);
+  const [systemUsers] = useState<SystemUser[]>(() => getSystemUsers());
+
+  useEffect(() => {
+    let active = true;
+    detectClientIp(true).then((res) => {
+      if (active && res.ip) {
+        detectedIpRef.current = res.ip;
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (initialNotice) {
+      setError(initialNotice);
+    }
+  }, [initialNotice]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setIsLoading(true);
 
+    let currentIp = detectedIpRef.current;
+    if (!currentIp) {
+      const res = await detectClientIp(true);
+      currentIp = res.ip;
+      detectedIpRef.current = res.ip;
+    }
+
     setTimeout(() => {
-      const result = login(username, password);
+      const result = login(username, password, currentIp);
       setIsLoading(false);
 
       if (result.success && result.session) {
@@ -41,14 +69,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       } else {
         setError(result.error || 'Login failed. Please check your credentials.');
       }
-    }, 300);
+    }, 250);
   };
 
-  const handleQuickFill = (user: typeof DEFAULT_SYSTEM_USERS[0]) => {
+  const handleQuickFill = (user: SystemUser) => {
     setUsername(user.username);
     setPassword(user.passwordHash);
     setError(null);
   };
+
+  const quickTestUsers = systemUsers.slice(0, 9);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#293241] via-[#202834] to-[#293241] flex flex-col justify-center items-center p-4 sm:p-6 lg:p-8 font-sans selection:bg-[#ee6c4d] selection:text-white">
@@ -92,7 +122,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           <div className="mt-8 pt-6 border-t border-[#3d5a80]/60 space-y-3">
             <div className="flex items-center gap-2.5 text-xs text-[#98c1d9]">
               <ShieldCheck className="w-4 h-4 text-[#ee6c4d] shrink-0" />
-              <span>Role-Based Secure Access System (RBAC)</span>
+              <span>Role-Based &amp; Secure Access Control</span>
             </div>
             <div className="flex items-center gap-2.5 text-xs text-[#98c1d9]">
               <Users className="w-4 h-4 text-[#98c1d9] shrink-0" />
@@ -116,7 +146,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   Enter your credentials to access your designated operational dashboard
                 </p>
               </div>
-              <span className="w-10 h-10 rounded-xl bg-[#e0fbfc] text-[#3d5a80] border border-[#98c1d9] flex items-center justify-center font-bold">
+              <span className="w-10 h-10 rounded-xl bg-[#e0fbfc] text-[#3d5a80] border border-[#98c1d9] flex items-center justify-center font-bold shrink-0">
                 <Lock className="w-5 h-5" />
               </span>
             </div>
@@ -125,7 +155,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             {error && (
               <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2.5 animate-fadeIn">
                 <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                <span>{error}</span>
+                <span className="leading-relaxed">{error}</span>
               </div>
             )}
 
@@ -214,71 +244,47 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           <div className="mt-6 pt-5 border-t border-slate-200 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-black uppercase tracking-wider text-[#3d5a80]">
-                Quick Test Logins (Click to Autofill)
+                Quick Fill Accounts (Click to Autofill)
               </span>
-              <span className="text-[10px] text-slate-400 font-mono">Pre-seeded RBAC</span>
+              <span className="text-[10px] text-slate-400 font-mono">Role Switcher</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {/* Super Admin */}
-              <button
-                type="button"
-                onClick={() => handleQuickFill(DEFAULT_SYSTEM_USERS[0])}
-                className="p-2 rounded-lg border border-[#3d5a80]/40 bg-[#e0fbfc]/30 hover:bg-[#e0fbfc] text-left transition text-xs"
-              >
-                <div className="font-black text-[#293241] truncate">Super Admin</div>
-                <div className="text-[10px] text-[#3d5a80] truncate">Full Authority</div>
-              </button>
+              {quickTestUsers.map((u) => {
+                const label =
+                  u.role === 'super_admin'
+                    ? 'Super Admin'
+                    : u.role === 'admin'
+                    ? 'Admin'
+                    : u.role === 'transfer_manager'
+                    ? 'Transfer Manager'
+                    : u.accountLabel?.split('(')[0].trim() || u.username;
 
-              {/* Admin */}
-              <button
-                type="button"
-                onClick={() => handleQuickFill(DEFAULT_SYSTEM_USERS[1])}
-                className="p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-[#e0fbfc]/40 text-left transition text-xs"
-              >
-                <div className="font-black text-[#293241] truncate">Admin</div>
-                <div className="text-[10px] text-slate-500 truncate">Operations</div>
-              </button>
+                const sublabel =
+                  u.role === 'super_admin'
+                    ? 'Full Authority'
+                    : u.role === 'admin'
+                    ? 'Operations Desk'
+                    : u.role === 'transfer_manager'
+                    ? 'Deed Print & Scans'
+                    : 'Transfer Desk';
 
-              {/* Officer 1 (Desk A) */}
-              <button
-                type="button"
-                onClick={() => handleQuickFill(DEFAULT_SYSTEM_USERS[2])}
-                className="p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-[#e0fbfc]/40 text-left transition text-xs"
-              >
-                <div className="font-black text-[#293241] truncate">Officer 1 (Desk A)</div>
-                <div className="text-[10px] text-slate-500 truncate">Account 1</div>
-              </button>
-
-              {/* Officer 2 (Desk B) */}
-              <button
-                type="button"
-                onClick={() => handleQuickFill(DEFAULT_SYSTEM_USERS[3])}
-                className="p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-[#e0fbfc]/40 text-left transition text-xs"
-              >
-                <div className="font-black text-[#293241] truncate">Officer 2 (Desk B)</div>
-                <div className="text-[10px] text-slate-500 truncate">Account 2</div>
-              </button>
-
-              {/* Officer 3 (Desk C) */}
-              <button
-                type="button"
-                onClick={() => handleQuickFill(DEFAULT_SYSTEM_USERS[4])}
-                className="p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-[#e0fbfc]/40 text-left transition text-xs"
-              >
-                <div className="font-black text-[#293241] truncate">Officer 3 (Desk C)</div>
-                <div className="text-[10px] text-slate-500 truncate">Account 3</div>
-              </button>
-
-              {/* Officer 4 (Desk D) */}
-              <button
-                type="button"
-                onClick={() => handleQuickFill(DEFAULT_SYSTEM_USERS[5])}
-                className="p-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-[#e0fbfc]/40 text-left transition text-xs"
-              >
-                <div className="font-black text-[#293241] truncate">Officer 4 (Desk D)</div>
-                <div className="text-[10px] text-slate-500 truncate">Account 4</div>
-              </button>
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    onClick={() => handleQuickFill(u)}
+                    className={`p-2 rounded-lg border text-left transition text-xs ${
+                      u.role === 'super_admin'
+                        ? 'border-[#3d5a80]/40 bg-[#e0fbfc]/30 hover:bg-[#e0fbfc]'
+                        : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
+                    }`}
+                  >
+                    <div className="font-black text-[#293241] truncate">{label}</div>
+                    <div className="text-[10px] text-slate-500 truncate">{sublabel}</div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

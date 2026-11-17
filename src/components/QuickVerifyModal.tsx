@@ -129,10 +129,8 @@ export const QuickVerifyModal: React.FC<QuickVerifyModalProps> = ({
 
           {hasMatches && (
             <div className="space-y-3 max-h-[60vh] overflow-y-auto">
-              {/* Installment Files matches */}
-              {matchingInstallmentFiles.map((f) => {
-                const totalPaid = f.installments.reduce((sum, i) => sum + (i.amountPaid || 0), 0);
-                return (
+              {/* Installment Category Files matches */}
+              {matchingInstallmentFiles.map((f) => (
                   <div
                     key={f.id}
                     className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 hover:bg-emerald-50 transition space-y-2"
@@ -158,8 +156,8 @@ export const QuickVerifyModal: React.FC<QuickVerifyModalProps> = ({
                         <span className="font-mono font-semibold text-slate-700">{f.currentOwner.cnic}</span>
                       </div>
                       <div>
-                        <span className="text-slate-400">Paid:</span>{' '}
-                        <strong className="text-emerald-700">{formatPKR(totalPaid)}</strong> / {formatPKR(f.totalPrice)}
+                        <span className="text-slate-400">Category:</span>{' '}
+                        <strong className="text-emerald-700">Installment ({f.category})</strong>
                       </div>
                       <div>
                         <span className="text-slate-400">Status:</span>{' '}
@@ -175,12 +173,11 @@ export const QuickVerifyModal: React.FC<QuickVerifyModalProps> = ({
                         }}
                         className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition"
                       >
-                        Open Ledger <ArrowRight className="w-3.5 h-3.5" />
+                        Open File <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
-                );
-              })}
+              ))}
 
               {/* Cash Files matches */}
               {matchingCashFiles.map((f) => (

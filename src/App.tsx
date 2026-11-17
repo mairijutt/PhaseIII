@@ -9,10 +9,7 @@ import {
   saveInstallmentFiles, 
   getCashFiles, 
   saveCashFiles, 
-  recordInstallmentPayment, 
   recordCashFilePayment, 
-  transferInstallmentFile, 
-  transferCashFile, 
   resetToInitialData,
   getAppointments,
   saveAppointments,
@@ -20,20 +17,24 @@ import {
   saveTransferApplications,
   getUserSession,
   saveUserSession,
+  getFileCertificates,
+  syncCompletedTransferRecord,
+  syncAllCompletedTransfers,
   formatPKR
 } from './services/storageService';
 import { getSMSLogs } from './services/smsService';
 import { downloadLaravelHostingerZip, downloadMySQLDump } from './services/laravelGenerator';
+import { logAuditEvent } from './services/auditService';
 import { 
   InstallmentFile, 
   CashFile, 
   ActiveTab, 
-  Installment, 
-  OwnerDetails,
   InstallmentCategory, 
   CashFileSite,
   TransferSlotAppointment,
   TransferApplication,
+  ScannedDocument,
+  FileCertificateRecord,
   UserSession,
   SMSLog
 } from './types';
@@ -44,16 +45,11 @@ import { TopHeader } from './components/TopHeader';
 import { Dashboard } from './components/Dashboard';
 import { InstallmentFilesList } from './components/InstallmentFilesList';
 import { InstallmentFileDetail } from './components/InstallmentFileDetail';
-import { InstallmentFileModal } from './components/InstallmentFileModal';
 import { AddFileModal } from './components/AddFileModal';
 import { CashFilesList } from './components/CashFilesList';
 import { CashFileDetail } from './components/CashFileDetail';
-import { CashFileModal } from './components/CashFileModal';
-import { RecordPaymentModal } from './components/RecordPaymentModal';
 import { RecordCashClearanceModal } from './components/RecordCashClearanceModal';
-import { FileTransferModal } from './components/FileTransferModal';
 import { PrintReceiptModal } from './components/PrintReceiptModal';
-import { PrintLedgerModal } from './components/PrintLedgerModal';
 import { QuickVerifyModal } from './components/QuickVerifyModal';
 import { TransfersList } from './components/TransfersList';
 import { HostingerLaravelHub } from './components/HostingerLaravelHub';
@@ -73,14 +69,18 @@ import { SettingsView } from './components/views/SettingsView';
 import { UserManagementView } from './components/views/UserManagementView';
 import { AddFileView } from './components/views/AddFileView';
 import { TransferApplicationView } from './components/views/TransferApplicationView';
+import { TransferManagerView } from './components/views/TransferManagerView';
+import { NewFileCertificateView } from './components/views/NewFileCertificateView';
 import { AuditLogsView } from './components/views/AuditLogsView';
 import { LoginPage } from './components/auth/LoginPage';
 import { 
   getStoredSession, 
   saveSession, 
   logout as authLogout, 
-  canAccessTab 
+  canAccessTab,
+  validateSessionIpAccess
 } from './services/authService';
+import { detectClientIp } from './services/ipService';
 
 export default function App() {
   const [installmentFiles, setInstallmentFiles] = useState<InstallmentFile[]>([]);
@@ -89,6 +89,7 @@ export default function App() {
   const [transferApplications, setTransferApplications] = useState<TransferApplication[]>([]);
   const [smsLogs, setSmsLogs] = useState<SMSLog[]>([]);
   const [currentUser, setCurrentUser] = useState<UserSession | null>(getStoredSession());
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
 
@@ -108,6 +109,10 @@ export default function App() {
   const [isScheduleSlotOpen, setIsScheduleSlotOpen] = useState<boolean>(false);
   const [isTransferAppModalOpen, setIsTransferAppModalOpen] = useState<boolean>(false);
   const [activeAppointmentForApp, setActiveAppointmentForApp] = useState<TransferSlotAppointment | null>(null);
+  const [lockedAppToView, setLockedAppToView] = useState<TransferApplication | null>(null);
+  const [selectedManagerAppId, setSelectedManagerAppId] = useState<string | null>(null);
+  const [fileCertificates, setFileCertificates] = useState<FileCertificateRecord[]>([]);
+  const [selectedCertificateId, setSelectedCertificateId] = useState<string | null>(null);
   const [isPrintTransferAppOpen, setIsPrintTransferAppOpen] = useState<boolean>(false);
   const [applicationToPrint, setApplicationToPrint] = useState<TransferApplication | null>(null);
   const [isSMSLogsModalOpen, setIsSMSLogsModalOpen] = useState<boolean>(false);
@@ -115,49 +120,40 @@ export default function App() {
   // Add File initial category for AddFileView page
   const [initialAddFileType, setInitialAddFileType] = useState<'Installment' | 'Cash'>('Installment');
 
-  // Standard File Modals
-  const [isInstallmentModalOpen, setIsInstallmentModalOpen] = useState(false);
-  const [installmentToEdit, setInstallmentToEdit] = useState<InstallmentFile | null>(null);
-
-  const [isCashModalOpen, setIsCashModalOpen] = useState(false);
-  const [cashToEdit, setCashToEdit] = useState<CashFile | null>(null);
-
-  // Payment modal state
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [targetInstallmentFile, setTargetInstallmentFile] = useState<InstallmentFile | null>(null);
-  const [targetInstallmentId, setTargetInstallmentId] = useState<string | undefined>(undefined);
-
   // Cash clearance modal state
   const [isCashClearanceModalOpen, setIsCashClearanceModalOpen] = useState(false);
   const [targetCashFile, setTargetCashFile] = useState<CashFile | null>(null);
 
-  // Transfer modal state (manual transfer)
-  const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
-  const [transferTargetFile, setTransferTargetFile] = useState<InstallmentFile | CashFile | null>(null);
-  const [isTransferCash, setIsTransferCash] = useState(false);
-
-  // Print modals
+  // Print receipt modal (for Cash files)
   const [isPrintReceiptOpen, setIsPrintReceiptOpen] = useState(false);
   const [printReceiptFile, setPrintReceiptFile] = useState<InstallmentFile | CashFile | null>(null);
-  const [printReceiptInstallment, setPrintReceiptInstallment] = useState<Installment | undefined>(undefined);
   const [isPrintReceiptCash, setIsPrintReceiptCash] = useState(false);
-
-  const [isPrintLedgerOpen, setIsPrintLedgerOpen] = useState(false);
-  const [printLedgerFile, setPrintLedgerFile] = useState<InstallmentFile | null>(null);
 
   // Quick verify modal
   const [isQuickVerifyOpen, setIsQuickVerifyOpen] = useState(false);
 
-  // Initialize data on mount
+  // Initialize data on mount & verify IP access for restored session
   useEffect(() => {
-    setInstallmentFiles(getInstallmentFiles());
-    setCashFiles(getCashFiles());
+    const synced = syncAllCompletedTransfers();
+    setInstallmentFiles(synced.installmentFiles);
+    setCashFiles(synced.cashFiles);
     setAppointments(getAppointments());
-    setTransferApplications(getTransferApplications());
+    setTransferApplications(synced.transferApplications);
+    setFileCertificates(synced.certificates);
     setSmsLogs(getSMSLogs());
     const stored = getStoredSession();
     if (stored) {
       setCurrentUser(stored);
+      detectClientIp(true).then((res) => {
+        const check = validateSessionIpAccess(stored, res.ip);
+        if (!check.valid) {
+          authLogout(stored);
+          setCurrentUser(null);
+          setAuthNotice(check.reason || 'Session terminated: Workstation IP is not authorized for this account.');
+        }
+      });
+    } else {
+      detectClientIp(true);
     }
   }, []);
 
@@ -167,16 +163,24 @@ export default function App() {
     setIsSMSLogsModalOpen(true);
   };
 
-  // Switch User Session (Super Admin, Admin, Transfer Officer Account 1..6)
-  const handleSwitchUser = (newUser: UserSession) => {
-    setCurrentUser(newUser);
-    saveSession(newUser);
-    saveUserSession(newUser);
+  // Switch User Session (with IP validation)
+  const handleSwitchUser = async (newUser: UserSession) => {
+    const res = await detectClientIp(false);
+    const check = validateSessionIpAccess(newUser, res.ip);
+    if (!check.valid) {
+      alert(check.reason || 'IP Access Denied for this account.');
+      return;
+    }
+    const withIp: UserSession = { ...newUser, loginIp: res.ip || newUser.loginIp };
+    setCurrentUser(withIp);
+    saveSession(withIp);
+    saveUserSession(withIp);
   };
 
   // Logout session
   const handleLogout = () => {
     authLogout(currentUser);
+    setAuthNotice(null);
     setCurrentUser(null);
   };
 
@@ -185,6 +189,12 @@ export default function App() {
     if (currentUser && !canAccessTab(currentUser.role, tab)) {
       alert(`Access Restricted: Your assigned role (${currentUser.role}) does not have permission to access the ${tab} module.`);
       return;
+    }
+    if (tab === 'transfer-manager') {
+      setSelectedManagerAppId(null);
+    }
+    if (tab === 'file-certificate') {
+      setSelectedCertificateId(null);
     }
     setActiveTab(tab);
     setSelectedInstallmentFile(null);
@@ -209,67 +219,149 @@ export default function App() {
 
   // Start Transfer Application on Counter as a PAGE (no popup as requested!)
   const handleStartTransferApplication = (appointment?: TransferSlotAppointment) => {
+    setLockedAppToView(null);
     setActiveAppointmentForApp(appointment || null);
     setSelectedInstallmentFile(null);
     setSelectedCashFile(null);
     setActiveTab('transfer-application');
   };
 
-  // Transfer Application Saved & Mutated
+  // Stage 1: Officer Saves Transfer Deed -> Locked against officer edits, queued for Transfer Manager
   const handleApplicationSaved = (app: TransferApplication, shouldPrint: boolean = false) => {
-    const updatedApps = [app, ...transferApplications];
+    const exists = transferApplications.some((a) => a.id === app.id);
+    const updatedApps = exists
+      ? transferApplications.map((a) => (a.id === app.id ? app : a))
+      : [app, ...transferApplications];
     setTransferApplications(updatedApps);
     saveTransferApplications(updatedApps);
 
-    // If linked to an appointment, mark appointment as completed
+    // Keep locked deed visible on the form so Officer cannot edit after saving
+    setLockedAppToView(app);
+
+    // If linked to an appointment, mark appointment as Pending Manager
     if (app.appointmentId) {
       const updatedApts = appointments.map((a) =>
-        a.id === app.appointmentId ? { ...a, status: 'Completed' as const, transferApplicationId: app.id } : a
+        a.id === app.appointmentId
+          ? { ...a, status: 'Pending Manager' as const, transferApplicationId: app.id, updatedAt: new Date().toISOString() }
+          : a
       );
       setAppointments(updatedApts);
       saveAppointments(updatedApts);
     }
 
-    // Auto-update File Owner in system if file was matched
-    if (app.matchedFileId) {
-      const newOwnerObj: OwnerDetails = {
-        fullName: app.buyerName,
-        fatherOrHusbandName: app.buyerFatherOrHusband,
-        cnic: app.buyerCnic,
-        phone: app.buyerPhone,
-        address: app.buyerAddress,
-        city: 'Multan',
-        nomineeName: app.buyerNomineeName,
-        nomineeRelation: app.buyerNomineeRelation,
-        nomineeCnic: app.buyerNomineeCnic,
-        photoUrl: app.buyerPhotoUrl,
-      };
-
-      if (app.fileCategoryType === 'Installment') {
-        transferInstallmentFile(app.matchedFileId, newOwnerObj, {
-          transferFee: app.transferFeeAmount,
-          affidavitNo: app.transferFeeVoucherNo,
-          transferOfficer: app.transferOfficerName,
-          remarks: `Transferred at Counter: ${app.counterName} under App #${app.applicationNo}`,
-        });
-        setInstallmentFiles(getInstallmentFiles());
-      } else {
-        transferCashFile(app.matchedFileId, newOwnerObj, {
-          transferFee: app.transferFeeAmount,
-          affidavitNo: app.transferFeeVoucherNo,
-          transferOfficer: app.transferOfficerName,
-          remarks: `Transferred at Counter: ${app.counterName} under App #${app.applicationNo}`,
-        });
-        setCashFiles(getCashFiles());
-      }
-    }
-
-    // Open Print Deed view if requested
     if (shouldPrint) {
       setApplicationToPrint(app);
       setIsPrintTransferAppOpen(true);
     }
-    setActiveTab('transfer-schedule');
+  };
+
+  // Stage 2 (Draft): Transfer Manager saves uploaded scanned documents before finalizing
+  const handleUpdateScannedDocuments = (
+    applicationId: string,
+    scannedDocuments: ScannedDocument[]
+  ) => {
+    const updatedApps = transferApplications.map((a) =>
+      a.id === applicationId ? { ...a, scannedDocuments } : a
+    );
+    setTransferApplications(updatedApps);
+    saveTransferApplications(updatedApps);
+  };
+
+  // Open auto-generated File Certificate for a completed TransferApplication
+  const handleOpenCertificateForApp = (app: TransferApplication) => {
+    let cert = fileCertificates.find(
+      (c) => c.applicationNo === app.applicationNo || c.id === `cert-${app.id}`
+    );
+    if (!cert) {
+      const syncResult = syncCompletedTransferRecord(app);
+      setInstallmentFiles(syncResult.installmentFiles);
+      setCashFiles(syncResult.cashFiles);
+      setFileCertificates(syncResult.certificates);
+      cert = syncResult.certificate;
+    }
+    setSelectedCertificateId(cert.id);
+    setActiveTab('file-certificate');
+  };
+
+  // Open auto-generated File Certificate by File No. (from Installment/Cash File Detail)
+  const handleOpenCertificateForFileNo = (fileNo: string) => {
+    const clean = fileNo.trim().toLowerCase();
+    const cert = fileCertificates.find((c) => c.fileNo.trim().toLowerCase() === clean);
+    if (!cert) return;
+    setSelectedCertificateId(cert.id);
+    setActiveTab('file-certificate');
+  };
+
+  // Stage 2 (Final): Transfer Manager prints, attaches scanned documents, and completes transfer
+  // Automatically creates/updates the File in system with Seller -> Buyer history & generates its File Certificate
+  const handleFinalizeTransferByManager = (
+    applicationId: string,
+    scannedDocuments: ScannedDocument[],
+    managerNotes?: string
+  ) => {
+    const targetApp = transferApplications.find((a) => a.id === applicationId);
+    if (!targetApp) return;
+
+    const now = new Date().toISOString();
+    const baseFinalizedApp: TransferApplication = {
+      ...targetApp,
+      status: 'Completed',
+      lockedByOfficer: true,
+      scannedDocuments,
+      managerFinalizedAt: now,
+      managerFinalizedBy: currentUser?.name || 'Transfer Manager',
+      remarks: managerNotes
+        ? `${targetApp.remarks ? `${targetApp.remarks} | ` : ''}Manager Note: ${managerNotes}`
+        : targetApp.remarks,
+    };
+
+    const syncResult = syncCompletedTransferRecord(baseFinalizedApp);
+    const finalizedApp: TransferApplication = {
+      ...baseFinalizedApp,
+      matchedFileId: syncResult.matchedFileId || baseFinalizedApp.matchedFileId,
+    };
+
+    const updatedApps = transferApplications.map((a) =>
+      a.id === applicationId ? finalizedApp : a
+    );
+    setTransferApplications(updatedApps);
+    saveTransferApplications(updatedApps);
+
+    // Sync files & auto-generated certificates state immediately
+    setInstallmentFiles(syncResult.installmentFiles);
+    setCashFiles(syncResult.cashFiles);
+    setFileCertificates(syncResult.certificates);
+
+    // Update linked appointment to Completed
+    if (finalizedApp.appointmentId) {
+      const updatedApts = appointments.map((a) =>
+        a.id === finalizedApp.appointmentId
+          ? { ...a, status: 'Completed' as const, transferApplicationId: finalizedApp.id, updatedAt: now }
+          : a
+      );
+      setAppointments(updatedApts);
+      saveAppointments(updatedApts);
+    }
+
+    const fileNoQuery =
+      finalizedApp.fileCategoryType === 'Installment'
+        ? finalizedApp.installmentFileNo || finalizedApp.applicationNo
+        : finalizedApp.cashFileNo || finalizedApp.applicationNo;
+
+    if (currentUser) {
+      logAuditEvent({
+        userId: currentUser.id,
+        userName: currentUser.name,
+        userRole: currentUser.role,
+        action: 'EXECUTE_TRANSFER',
+        targetType: 'application',
+        targetId: finalizedApp.id,
+        ipAddress: currentUser.loginIp,
+        details: `Transfer finalized by ${currentUser.name} for Deed ${finalizedApp.applicationNo} (File ${fileNoQuery}). ${
+          syncResult.createdNewFile ? 'New file created with mutation history.' : 'Existing file ownership & history updated.'
+        } Auto-issued Certificate ${syncResult.certificate.certificateNo}.`,
+      });
+    }
   };
 
   // Keyboard Shortcut: Ctrl+K or Cmd+K
@@ -284,22 +376,19 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Save Installment File
+  // Save Installment File (Creation only — files cannot be edited once created)
   const handleSaveInstallmentFile = (file: InstallmentFile) => {
-    const existingIndex = installmentFiles.findIndex((f) => f.id === file.id);
-    let updated: InstallmentFile[];
-    if (existingIndex >= 0) {
-      updated = [...installmentFiles];
-      updated[existingIndex] = file;
-    } else {
-      updated = [file, ...installmentFiles];
+    const normalizedNo = file.fileNo.trim().toLowerCase();
+    const alreadyExists = installmentFiles.some(
+      (f) => f.id === file.id || f.fileNo.trim().toLowerCase() === normalizedNo
+    );
+    if (alreadyExists) {
+      alert(`File ${file.fileNo} already exists. Created files cannot be edited.`);
+      return;
     }
+    const updated = [file, ...installmentFiles];
     setInstallmentFiles(updated);
     saveInstallmentFiles(updated);
-
-    if (selectedInstallmentFile && selectedInstallmentFile.id === file.id) {
-      setSelectedInstallmentFile(file);
-    }
   };
 
   // Delete Installment File
@@ -312,22 +401,19 @@ export default function App() {
     }
   };
 
-  // Save Cash File
+  // Save Cash File (Creation only — files cannot be edited once created)
   const handleSaveCashFile = (file: CashFile) => {
-    const existingIndex = cashFiles.findIndex((f) => f.id === file.id);
-    let updated: CashFile[];
-    if (existingIndex >= 0) {
-      updated = [...cashFiles];
-      updated[existingIndex] = file;
-    } else {
-      updated = [file, ...cashFiles];
+    const normalizedNo = file.fileNo.trim().toLowerCase();
+    const alreadyExists = cashFiles.some(
+      (f) => f.id === file.id || f.fileNo.trim().toLowerCase() === normalizedNo
+    );
+    if (alreadyExists) {
+      alert(`Cash File ${file.fileNo} already exists. Created files cannot be edited.`);
+      return;
     }
+    const updated = [file, ...cashFiles];
     setCashFiles(updated);
     saveCashFiles(updated);
-
-    if (selectedCashFile && selectedCashFile.id === file.id) {
-      setSelectedCashFile(file);
-    }
   };
 
   // Delete Cash File
@@ -337,30 +423,6 @@ export default function App() {
     saveCashFiles(updated);
     if (selectedCashFile?.id === id) {
       setSelectedCashFile(null);
-    }
-  };
-
-  // Record Installment Payment
-  const handleRecordPayment = (
-    fileId: string,
-    installmentId: string,
-    paymentDetails: any
-  ) => {
-    const updated = recordInstallmentPayment(fileId, installmentId, paymentDetails);
-    if (updated) {
-      const allUpdated = installmentFiles.map((f) => (f.id === fileId ? updated : f));
-      setInstallmentFiles(allUpdated);
-      if (selectedInstallmentFile?.id === fileId) {
-        setSelectedInstallmentFile(updated);
-      }
-
-      const paidInst = updated.installments.find((i) => i.id === installmentId);
-      if (paidInst) {
-        setPrintReceiptFile(updated);
-        setPrintReceiptInstallment(paidInst);
-        setIsPrintReceiptCash(false);
-        setIsPrintReceiptOpen(true);
-      }
     }
   };
 
@@ -384,40 +446,15 @@ export default function App() {
     }
   };
 
-  // Handle Manual Transfer
-  const handleExecuteTransfer = (
-    fileId: string,
-    newOwner: OwnerDetails,
-    transferData: any
-  ) => {
-    if (isTransferCash) {
-      const updated = transferCashFile(fileId, newOwner, transferData);
-      if (updated) {
-        const allUpdated = cashFiles.map((f) => (f.id === fileId ? updated : f));
-        setCashFiles(allUpdated);
-        if (selectedCashFile?.id === fileId) {
-          setSelectedCashFile(updated);
-        }
-      }
-    } else {
-      const updated = transferInstallmentFile(fileId, newOwner, transferData);
-      if (updated) {
-        const allUpdated = installmentFiles.map((f) => (f.id === fileId ? updated : f));
-        setInstallmentFiles(allUpdated);
-        if (selectedInstallmentFile?.id === fileId) {
-          setSelectedInstallmentFile(updated);
-        }
-      }
-    }
-  };
-
   // Reset to initial demo data
   const handleResetData = () => {
-    const { installmentFiles: inst, cashFiles: csh } = resetToInitialData();
-    setInstallmentFiles(inst);
-    setCashFiles(csh);
+    resetToInitialData();
+    const synced = syncAllCompletedTransfers();
+    setInstallmentFiles(synced.installmentFiles);
+    setCashFiles(synced.cashFiles);
     setAppointments(getAppointments());
-    setTransferApplications(getTransferApplications());
+    setTransferApplications(synced.transferApplications);
+    setFileCertificates(synced.certificates);
     setSmsLogs(getSMSLogs());
     setSelectedInstallmentFile(null);
     setSelectedCashFile(null);
@@ -440,7 +477,9 @@ export default function App() {
   if (!currentUser) {
     return (
       <LoginPage
+        initialNotice={authNotice}
         onLoginSuccess={(session) => {
+          setAuthNotice(null);
           setCurrentUser(session);
           setActiveTab('dashboard');
         }}
@@ -493,6 +532,7 @@ export default function App() {
         cashCount={cashFiles.length}
         transferCount={isOfficer ? visibleTransferApps.length : totalTransfersCount}
         smsCount={isOfficer ? visibleSmsLogs.length : smsLogs.length}
+        pendingManagerCount={transferApplications.filter((a) => a.status !== 'Completed').length}
         isCollapsed={isSidebarCollapsed}
         setIsCollapsed={setIsSidebarCollapsed}
         isMobileOpen={isMobileSidebarOpen}
@@ -510,6 +550,10 @@ export default function App() {
       {/* 2. Main Content Layout Area */}
       <div
         className={`flex-1 flex flex-col min-w-0 transition-all duration-300 ease-in-out ${
+          isPrintTransferAppOpen || isPrintReceiptOpen
+            ? 'print:hidden'
+            : 'print:pl-0'
+        } ${
           isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72'
         }`}
       >
@@ -549,6 +593,10 @@ export default function App() {
               onAddNewFile={() => handleOpenAddFilePage('Installment')}
               onNavigateToDeploymentHub={() => setActiveTab('settings')}
               onNavigateToAppointments={() => setActiveTab('transfer-schedule')}
+              onNavigateToSavedDeeds={(appId) => {
+                setSelectedManagerAppId(appId || null);
+                setActiveTab('transfer-manager');
+              }}
               onDownloadHostingerZip={() => downloadLaravelHostingerZip(installmentFiles, cashFiles)}
             />
           )}
@@ -562,10 +610,9 @@ export default function App() {
               onStartTransferApplication={handleStartTransferApplication}
               onViewApplication={(appId) => {
                 const found = transferApplications.find((a) => a.id === appId);
-                if (found) {
-                  setApplicationToPrint(found);
-                  setIsPrintTransferAppOpen(true);
-                }
+                if (!found) return;
+                setSelectedManagerAppId(found.id);
+                setActiveTab('transfer-manager');
               }}
             />
           )}
@@ -577,53 +624,34 @@ export default function App() {
                 <InstallmentFileDetail
                   file={selectedInstallmentFile}
                   onBack={() => setSelectedInstallmentFile(null)}
-                  onEdit={() => {
-                    setInstallmentToEdit(selectedInstallmentFile);
-                    setIsInstallmentModalOpen(true);
-                  }}
-                  onPayInstallment={(instId) => {
-                    setTargetInstallmentFile(selectedInstallmentFile);
-                    setTargetInstallmentId(instId);
-                    setIsPaymentModalOpen(true);
-                  }}
-                  onTransferFile={() => {
-                    setTransferTargetFile(selectedInstallmentFile);
-                    setIsTransferCash(false);
-                    setIsTransferModalOpen(true);
-                  }}
-                  onPrintReceipt={(installment) => {
-                    setPrintReceiptFile(selectedInstallmentFile);
-                    setPrintReceiptInstallment(installment);
-                    setIsPrintReceiptCash(false);
-                    setIsPrintReceiptOpen(true);
-                  }}
-                  onPrintLedger={() => {
-                    setPrintLedgerFile(selectedInstallmentFile);
-                    setIsPrintLedgerOpen(true);
-                  }}
+                  onViewCertificate={
+                    fileCertificates.some(
+                      (c) => c.fileNo.trim().toLowerCase() === selectedInstallmentFile.fileNo.trim().toLowerCase()
+                    )
+                      ? () => handleOpenCertificateForFileNo(selectedInstallmentFile.fileNo)
+                      : undefined
+                  }
                 />
               ) : selectedCashFile ? (
                 <CashFileDetail
                   file={selectedCashFile}
                   onBack={() => setSelectedCashFile(null)}
-                  onEdit={() => {
-                    setCashToEdit(selectedCashFile);
-                    setIsCashModalOpen(true);
-                  }}
                   onRecordCashPayment={() => {
                     setTargetCashFile(selectedCashFile);
                     setIsCashClearanceModalOpen(true);
-                  }}
-                  onTransferFile={() => {
-                    setTransferTargetFile(selectedCashFile);
-                    setIsTransferCash(true);
-                    setIsTransferModalOpen(true);
                   }}
                   onPrintCashReceipt={() => {
                     setPrintReceiptFile(selectedCashFile);
                     setIsPrintReceiptCash(true);
                     setIsPrintReceiptOpen(true);
                   }}
+                  onViewCertificate={
+                    fileCertificates.some(
+                      (c) => c.fileNo.trim().toLowerCase() === selectedCashFile.fileNo.trim().toLowerCase()
+                    )
+                      ? () => handleOpenCertificateForFileNo(selectedCashFile.fileNo)
+                      : undefined
+                  }
                 />
               ) : (
                 <FilesListView
@@ -631,71 +659,26 @@ export default function App() {
                   installmentFiles={installmentFiles}
                   cashFiles={cashFiles}
                   transferApplications={transferApplications}
+                  fileCertificates={fileCertificates}
+                  onOpenCertificateByFileNo={handleOpenCertificateForFileNo}
                   onSelectInstallmentFile={(file) => setSelectedInstallmentFile(file)}
                   onSelectCashFile={(file) => setSelectedCashFile(file)}
                   onAddNewFile={() => handleOpenAddFilePage('Installment')}
                   onNewInstallmentFile={() => handleOpenAddFilePage('Installment')}
                   onNewCashFile={() => handleOpenAddFilePage('Cash')}
-                  onRecordInstallmentPayment={(file) => {
-                    setTargetInstallmentFile(file);
-                    setTargetInstallmentId(undefined);
-                    setIsPaymentModalOpen(true);
-                  }}
                   onRecordCashPayment={(file) => {
                     setTargetCashFile(file);
                     setIsCashClearanceModalOpen(true);
-                  }}
-                  onTransferInstallmentFile={(file) => {
-                    handleStartTransferApplication({
-                      id: `apt-direct-${Date.now()}`,
-                      tokenNumber: `DIR-${Math.floor(100 + Math.random() * 900)}`,
-                      accountId: currentUser.accountId || 'account1',
-                      accountName: 'Account 1 (Counter 1)',
-                      officerName: currentUser.name,
-                      slotDate: new Date().toISOString().split('T')[0],
-                      slotTime: '10:00 AM',
-                      buyerName: '',
-                      buyerPhone: '',
-                      sellerName: file.currentOwner.fullName,
-                      sellerPhone: file.currentOwner.phone,
-                      fileCategoryHint: 'Installment',
-                      fileNoHint: file.fileNo,
-                      status: 'Scheduled',
-                      smsNotificationSent: true,
-                      createdAt: new Date().toISOString(),
-                      updatedAt: new Date().toISOString(),
-                    });
-                  }}
-                  onTransferCashFile={(file) => {
-                    handleStartTransferApplication({
-                      id: `apt-direct-${Date.now()}`,
-                      tokenNumber: `DIR-${Math.floor(100 + Math.random() * 900)}`,
-                      accountId: currentUser.accountId || 'account1',
-                      accountName: 'Account 1 (Counter 1)',
-                      officerName: currentUser.name,
-                      slotDate: new Date().toISOString().split('T')[0],
-                      slotTime: '10:00 AM',
-                      buyerName: '',
-                      buyerPhone: '',
-                      sellerName: file.currentOwner.fullName,
-                      sellerPhone: file.currentOwner.phone,
-                      fileCategoryHint: 'Cash',
-                      fileNoHint: file.fileNo,
-                      status: 'Scheduled',
-                      smsNotificationSent: true,
-                      createdAt: new Date().toISOString(),
-                      updatedAt: new Date().toISOString(),
-                    });
-                  }}
-                  onPrintInstallmentLedger={(file) => {
-                    setPrintLedgerFile(file);
-                    setIsPrintLedgerOpen(true);
                   }}
                   onPrintTransferApp={(app) => {
                     setApplicationToPrint(app);
                     setIsPrintTransferAppOpen(true);
                   }}
-                  onStartDirectTransfer={() => handleStartTransferApplication()}
+                  onViewTransferApp={(app) => {
+                    setSelectedManagerAppId(app.id);
+                    setActiveTab('transfer-manager');
+                  }}
+                  onOpenFileCertificate={handleOpenCertificateForApp}
                   onDeleteInstallmentFile={handleDeleteInstallmentFile}
                   onDeleteCashFile={handleDeleteCashFile}
                 />
@@ -716,55 +699,6 @@ export default function App() {
               onSelectCashFile={(file) => {
                 setSelectedCashFile(file);
                 setActiveTab('files-list');
-              }}
-              onStartTransferWithFile={(file, type) => {
-                if (type === 'Installment') {
-                  const instFile = file as InstallmentFile;
-                  handleStartTransferApplication({
-                    id: `apt-quick-${Date.now()}`,
-                    tokenNumber: `DIR-${Math.floor(100 + Math.random() * 900)}`,
-                    accountId: currentUser.accountId || 'account1',
-                    accountName: 'Account 1 (Counter 1)',
-                    officerName: currentUser.name,
-                    slotDate: new Date().toISOString().split('T')[0],
-                    slotTime: '11:00 AM',
-                    buyerName: '',
-                    buyerPhone: '',
-                    sellerName: instFile.currentOwner.fullName,
-                    sellerPhone: instFile.currentOwner.phone,
-                    fileCategoryHint: 'Installment',
-                    fileNoHint: instFile.fileNo,
-                    status: 'Scheduled',
-                    smsNotificationSent: true,
-                    createdAt: new Date().toISOString(),
-                    updatedAt: new Date().toISOString(),
-                  });
-                } else {
-                  const cashF = file as CashFile;
-                  handleStartTransferApplication({
-                    id: `apt-quick-${Date.now()}`,
-                    tokenNumber: `DIR-${Math.floor(100 + Math.random() * 900)}`,
-                    accountId: currentUser.accountId || 'account1',
-                    accountName: 'Account 1 (Counter 1)',
-                    officerName: currentUser.name,
-                    slotDate: new Date().toISOString().split('T')[0],
-                    slotTime: '11:00 AM',
-                    buyerName: '',
-                    buyerPhone: '',
-                    sellerName: cashF.currentOwner.fullName,
-                    sellerPhone: cashF.currentOwner.phone,
-                    fileCategoryHint: 'Cash',
-                    fileNoHint: cashF.fileNo,
-                    status: 'Scheduled',
-                    smsNotificationSent: true,
-                    createdAt: new Date().toISOString(),
-                    updatedAt: new Date().toISOString(),
-                  });
-                }
-              }}
-              onPrintLedger={(file) => {
-                setPrintLedgerFile(file);
-                setIsPrintLedgerOpen(true);
               }}
             />
           )}
@@ -825,13 +759,58 @@ export default function App() {
             <TransferApplicationView
               currentUser={currentUser}
               appointment={activeAppointmentForApp}
+              existingApplication={lockedAppToView}
               installmentFiles={installmentFiles}
               cashFiles={cashFiles}
               onBack={() => {
                 setActiveAppointmentForApp(null);
+                setLockedAppToView(null);
                 setActiveTab('transfer-schedule');
               }}
               onApplicationSaved={handleApplicationSaved}
+              onPrintApplication={(app) => {
+                setApplicationToPrint(app);
+                setIsPrintTransferAppOpen(true);
+              }}
+            />
+          )}
+
+          {/* Tab 9: Transfer Manager — Saved Transfer Deeds (Uniform View File across all accounts) */}
+          {activeTab === 'transfer-manager' && (
+            <TransferManagerView
+              currentUser={currentUser}
+              transferApplications={isOfficer ? visibleTransferApps : transferApplications}
+              installmentFiles={installmentFiles}
+              cashFiles={cashFiles}
+              initialSelectedAppId={selectedManagerAppId}
+              onPrintApplication={(app) => {
+                setApplicationToPrint(app);
+                setIsPrintTransferAppOpen(true);
+              }}
+              onFinalizeTransfer={handleFinalizeTransferByManager}
+              onUpdateScannedDocuments={handleUpdateScannedDocuments}
+              onBackToSchedule={
+                isOfficer
+                  ? () => {
+                      setSelectedManagerAppId(null);
+                      setActiveTab('transfer-schedule');
+                    }
+                  : undefined
+              }
+              onCreateFileCertificate={handleOpenCertificateForApp}
+            />
+          )}
+
+          {/* Tab 10: Auto-Generated File Certificates */}
+          {activeTab === 'file-certificate' && (
+            <NewFileCertificateView
+              certificates={fileCertificates}
+              initialCertificateId={selectedCertificateId}
+              onBack={() =>
+                setActiveTab(
+                  currentUser.role === 'transfer_manager' ? 'transfer-manager' : 'files-list'
+                )
+              }
             />
           )}
         </main>
@@ -865,40 +844,6 @@ export default function App() {
         logs={smsLogs}
       />
 
-      <InstallmentFileModal
-        isOpen={isInstallmentModalOpen}
-        onClose={() => {
-          setIsInstallmentModalOpen(false);
-          setInstallmentToEdit(null);
-        }}
-        onSave={handleSaveInstallmentFile}
-        initialFile={installmentToEdit}
-      />
-
-      <CashFileModal
-        isOpen={isCashModalOpen}
-        onClose={() => {
-          setIsCashModalOpen(false);
-          setCashToEdit(null);
-        }}
-        onSave={handleSaveCashFile}
-        initialFile={cashToEdit}
-      />
-
-      {targetInstallmentFile && (
-        <RecordPaymentModal
-          isOpen={isPaymentModalOpen}
-          onClose={() => {
-            setIsPaymentModalOpen(false);
-            setTargetInstallmentFile(null);
-            setTargetInstallmentId(undefined);
-          }}
-          file={targetInstallmentFile}
-          installmentId={targetInstallmentId}
-          onRecord={handleRecordPayment}
-        />
-      )}
-
       {targetCashFile && (
         <RecordCashClearanceModal
           isOpen={isCashClearanceModalOpen}
@@ -911,41 +856,15 @@ export default function App() {
         />
       )}
 
-      {transferTargetFile && (
-        <FileTransferModal
-          isOpen={isTransferModalOpen}
-          onClose={() => {
-            setIsTransferModalOpen(false);
-            setTransferTargetFile(null);
-          }}
-          file={transferTargetFile}
-          isCashFile={isTransferCash}
-          onTransfer={handleExecuteTransfer}
-        />
-      )}
-
       {printReceiptFile && (
         <PrintReceiptModal
           isOpen={isPrintReceiptOpen}
           onClose={() => {
             setIsPrintReceiptOpen(false);
             setPrintReceiptFile(null);
-            setPrintReceiptInstallment(undefined);
           }}
           file={printReceiptFile}
-          installment={printReceiptInstallment}
           isCashFile={isPrintReceiptCash}
-        />
-      )}
-
-      {printLedgerFile && (
-        <PrintLedgerModal
-          isOpen={isPrintLedgerOpen}
-          onClose={() => {
-            setIsPrintLedgerOpen(false);
-            setPrintLedgerFile(null);
-          }}
-          file={printLedgerFile}
         />
       )}
 

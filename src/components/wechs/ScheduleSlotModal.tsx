@@ -1,8 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { X, Calendar, Clock, MessageSquare, UserCheck, Phone, Check, ShieldCheck, Building2 } from 'lucide-react';
-import { TransferSlotAppointment, UserSession } from '../../types';
+import {
+  TransferSlotAppointment,
+  UserSession,
+  InstallmentCategory,
+  PlotSize,
+  InstallmentFile,
+  CashFile
+} from '../../types';
 import { OFFICER_ACCOUNTS } from '../../data/initialData';
 import { sendTransferSlotSMS } from '../../services/smsService';
+import { getInstallmentFiles, getCashFiles } from '../../services/storageService';
 
 interface ScheduleSlotModalProps {
   isOpen: boolean;
@@ -46,11 +54,24 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
   const [sellerName, setSellerName] = useState<string>('');
   const [sellerPhone, setSellerPhone] = useState<string>('');
 
-  // Optional hint
+  // File particulars selected at scheduling (officer can change while starting transfer)
   const [fileCategoryHint, setFileCategoryHint] = useState<'Installment' | 'Cash'>('Installment');
+  const [installmentCategoryHint, setInstallmentCategoryHint] = useState<InstallmentCategory>('Wapda');
+  const [installmentPlotSizeHint, setInstallmentPlotSizeHint] = useState<PlotSize>('A20');
+  const [cashSiteHint, setCashSiteHint] = useState<string>('Bosan Road');
+  const [cashMozajatHint, setCashMozajatHint] = useState<string>('Mauza Bosan');
   const [fileNoHint, setFileNoHint] = useState<string>('');
+  const [installmentFiles, setInstallmentFiles] = useState<InstallmentFile[]>([]);
+  const [cashFiles, setCashFiles] = useState<CashFile[]>([]);
 
   const [isSendingSMS, setIsSendingSMS] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setInstallmentFiles(getInstallmentFiles());
+      setCashFiles(getCashFiles());
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (currentUser.role === 'transfer_officer' && currentUser.accountId) {
@@ -67,6 +88,11 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
 
     if (!buyerName.trim() || !buyerPhone.trim() || !sellerName.trim() || !sellerPhone.trim()) {
       alert('Please fill in Buyer Name, Buyer Phone, Seller Name, and Seller Phone.');
+      return;
+    }
+
+    if (!fileNoHint.trim()) {
+      alert('Please enter the File No. so it is locked for the Transfer Officer.');
       return;
     }
 
@@ -87,6 +113,10 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
       sellerName: sellerName.trim(),
       sellerPhone: sellerPhone.trim(),
       fileCategoryHint,
+      installmentCategoryHint: fileCategoryHint === 'Installment' ? installmentCategoryHint : undefined,
+      installmentPlotSizeHint: fileCategoryHint === 'Installment' ? installmentPlotSizeHint : undefined,
+      cashSiteHint: fileCategoryHint === 'Cash' ? cashSiteHint : undefined,
+      cashMozajatHint: fileCategoryHint === 'Cash' ? cashMozajatHint : undefined,
       fileNoHint: fileNoHint.trim() || undefined,
       status: 'Scheduled',
       smsNotificationSent: true,
@@ -296,28 +326,149 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
             </div>
           </div>
 
-          {/* Optional File Details Hint */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200">
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">File Category</label>
-              <select
-                value={fileCategoryHint}
-                onChange={(e) => setFileCategoryHint(e.target.value as any)}
-                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800"
-              >
-                <option value="Installment">Installment File (Wapda/Mapco/Govt/Public)</option>
-                <option value="Cash">Cash File (Khanewal/Mattital/Bosan Mozajat)</option>
-              </select>
+          {/* File Category, Sub-Category, Size & File No Selection */}
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
+                3. File Category, Sub-Category, Size &amp; File No.
+              </h4>
+              <span className="text-[10px] text-amber-700 font-semibold">Locked for Officer on Transfer Form</span>
             </div>
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">File No (Optional)</label>
-              <input
-                type="text"
-                value={fileNoHint}
-                onChange={(e) => setFileNoHint(e.target.value)}
-                placeholder="e.g. WPD-A20-0104 or CF-BOS-0081"
-                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-slate-800"
-              />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  File Category <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={fileCategoryHint}
+                  onChange={(e) => {
+                    const val = e.target.value as 'Installment' | 'Cash';
+                    setFileCategoryHint(val);
+                    setFileNoHint('');
+                  }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
+                >
+                  <option value="Installment">Installment File</option>
+                  <option value="Cash">Cash File</option>
+                </select>
+              </div>
+
+              {fileCategoryHint === 'Installment' ? (
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Sub-Category Quota <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={installmentCategoryHint}
+                    onChange={(e) => setInstallmentCategoryHint(e.target.value as InstallmentCategory)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
+                  >
+                    <option value="Wapda">Wapda</option>
+                    <option value="Mapco">Mapco</option>
+                    <option value="Govt">Govt</option>
+                    <option value="General Public">General Public</option>
+                  </select>
+                </div>
+              ) : (
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Road Site (Sub-Category) <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={cashSiteHint}
+                    onChange={(e) => {
+                      const site = e.target.value;
+                      setCashSiteHint(site);
+                      if (site.includes('Khanewal')) setCashMozajatHint('Mauza Durana Langana');
+                      else if (site.includes('Mattital')) setCashMozajatHint('Mauza Mattital');
+                      else setCashMozajatHint('Mauza Bosan');
+                    }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
+                  >
+                    <option value="Khanewal Road">Khanewal Road</option>
+                    <option value="Mattital Road">Mattital Road</option>
+                    <option value="Bosan Road">Bosan Road</option>
+                  </select>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {fileCategoryHint === 'Installment' ? (
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Plot Size <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={installmentPlotSizeHint}
+                    onChange={(e) => setInstallmentPlotSizeHint(e.target.value as PlotSize)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
+                  >
+                    <option value="A20">A20 — 1 Kanal (20 Marla)</option>
+                    <option value="B10">B10 — 10 Marla</option>
+                    <option value="C7">C7 — 7 Marla</option>
+                    <option value="D5">D5 — 5 Marla</option>
+                  </select>
+                </div>
+              ) : (
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Mozajat (Revenue Mauza) <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={cashMozajatHint}
+                    onChange={(e) => setCashMozajatHint(e.target.value)}
+                    placeholder="e.g. Mauza Bosan"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  File No. <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  list="schedule-file-suggestions"
+                  value={fileNoHint}
+                  required
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setFileNoHint(val);
+                    if (fileCategoryHint === 'Installment') {
+                      const match = installmentFiles.find((f) => f.fileNo.toLowerCase() === val.trim().toLowerCase());
+                      if (match) {
+                        setInstallmentCategoryHint(match.category);
+                        setInstallmentPlotSizeHint(match.size);
+                      }
+                    } else {
+                      const match = cashFiles.find((f) => f.fileNo.toLowerCase() === val.trim().toLowerCase());
+                      if (match) {
+                        setCashSiteHint(match.site);
+                        setCashMozajatHint(match.mozajat);
+                      }
+                    }
+                  }}
+                  placeholder={fileCategoryHint === 'Installment' ? 'e.g. WPD-A20-0104' : 'e.g. CF-BOS-0081'}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-800"
+                />
+                <datalist id="schedule-file-suggestions">
+                  {fileCategoryHint === 'Installment'
+                    ? installmentFiles.map((f) => (
+                        <option key={f.id} value={f.fileNo}>
+                          {f.fileNo} — {f.category} ({f.size})
+                        </option>
+                      ))
+                    : cashFiles.map((f) => (
+                        <option key={f.id} value={f.fileNo}>
+                          {f.fileNo} — {f.site} ({f.sizeDescription})
+                        </option>
+                      ))}
+                </datalist>
+              </div>
             </div>
           </div>
 

@@ -197,6 +197,7 @@ export const TransferSlotsList: React.FC<TransferSlotsListProps> = ({
               <option value="ALL">All Statuses</option>
               <option value="Scheduled">Scheduled</option>
               <option value="Arrived / In Counter">Arrived / In Counter</option>
+              <option value="Pending Manager">Saved (Pending Manager)</option>
               <option value="Completed">Completed</option>
             </select>
           </div>
@@ -245,6 +246,14 @@ export const TransferSlotsList: React.FC<TransferSlotsListProps> = ({
                           {apt.fileNoHint}
                         </div>
                       )}
+                      {(apt.fileCategoryHint || apt.installmentCategoryHint || apt.cashSiteHint) && (
+                        <div className="text-[10px] text-slate-500">
+                          {apt.fileCategoryHint}
+                          {apt.installmentCategoryHint ? ` • ${apt.installmentCategoryHint}` : ''}
+                          {apt.installmentPlotSizeHint ? ` (${apt.installmentPlotSizeHint})` : ''}
+                          {apt.cashSiteHint ? ` • ${apt.cashSiteHint}` : ''}
+                        </div>
+                      )}
                     </td>
 
                     <td className="py-3.5 px-4">
@@ -282,14 +291,17 @@ export const TransferSlotsList: React.FC<TransferSlotsListProps> = ({
                           <CheckCircle2 className="w-3 h-3" />
                           Sent
                         </span>
-                        <button
-                          onClick={() => handleResendSMS(apt)}
-                          disabled={resendingId === apt.id}
-                          className="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-emerald-700 transition"
-                          title="Resend SMS to both numbers"
-                        >
-                          <Send className="w-3 h-3" />
-                        </button>
+                        {currentUser.role !== 'transfer_officer' &&
+                          currentUser.role !== 'transfer_manager' && (
+                            <button
+                              onClick={() => handleResendSMS(apt)}
+                              disabled={resendingId === apt.id}
+                              className="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-emerald-700 transition"
+                              title="Resend SMS to both numbers"
+                            >
+                              <Send className="w-3 h-3" />
+                            </button>
+                          )}
                       </div>
                     </td>
 
@@ -297,16 +309,36 @@ export const TransferSlotsList: React.FC<TransferSlotsListProps> = ({
                       <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                         apt.status === 'Completed'
                           ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                          : apt.status === 'Pending Manager'
+                          ? 'bg-indigo-100 text-indigo-800 border border-indigo-200'
                           : apt.status === 'Arrived / In Counter'
                           ? 'bg-blue-100 text-blue-800 border border-blue-200'
                           : 'bg-amber-100 text-amber-800 border border-amber-200'
                       }`}>
-                        {apt.status}
+                        {apt.status === 'Pending Manager' ? 'Saved (Pending Manager)' : apt.status}
                       </span>
                     </td>
 
                     <td className="py-3.5 px-4 text-right">
-                      {apt.status !== 'Completed' ? (
+                      {apt.status === 'Pending Manager' && apt.transferApplicationId ? (
+                        <button
+                          onClick={() => onViewApplication(apt.transferApplicationId!)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold text-xs transition"
+                          title="View Saved Transfer Deed"
+                        >
+                          <FileCheck2 className="w-3.5 h-3.5 text-[#3d5a80]" />
+                          <span>View File</span>
+                        </button>
+                      ) : apt.status === 'Completed' && apt.transferApplicationId ? (
+                        <button
+                          onClick={() => onViewApplication(apt.transferApplicationId!)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs transition"
+                          title="View Saved Transfer Deed"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>View File</span>
+                        </button>
+                      ) : apt.status !== 'Completed' ? (
                         <button
                           onClick={() => onStartTransferApplication(apt)}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#3d5a80] hover:bg-[#293241] text-white font-bold text-xs shadow-xs transition"

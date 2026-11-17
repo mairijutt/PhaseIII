@@ -84,7 +84,17 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
       case 'transfer-application':
         return {
           title: 'Execute Counter Transfer Deed',
-          subtitle: 'In-person verification of Seller & Buyer, Fixed Rs. 10,000 Voucher, and Mutation Ledger',
+          subtitle: 'In-person verification of Seller & Buyer, Challan Fee, and Biometric Attestation',
+        };
+      case 'transfer-manager':
+        return {
+          title: 'Transfer Manager — Saved Transfer Deeds',
+          subtitle: 'Open saved deeds, print for ink thumb impressions & signatures, upload scanned files & complete transfer',
+        };
+      case 'file-certificate':
+        return {
+          title: 'Official File Certificates',
+          subtitle: 'Auto-generated A4 certificates for completed transfers and respective files',
         };
       case 'settings':
         return {
@@ -102,7 +112,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const { title, subtitle } = getTabTitle();
 
   return (
-    <header className="sticky top-0 z-30 bg-white border-b border-slate-200/90 shadow-2xs h-16 px-4 sm:px-6 flex items-center justify-between gap-3">
+    <header className="sticky top-0 z-30 bg-white border-b border-slate-200/90 shadow-2xs h-16 px-4 sm:px-6 flex items-center justify-between gap-3 print:hidden">
       {/* Left: Mobile Menu Toggle & Page Title (Non-dashboard pages) */}
       <div className="flex items-center gap-3 min-w-0">
         <button
@@ -127,23 +137,25 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         )}
       </div>
 
-      {/* Center: Global Instant Search Bar */}
-      <div className="hidden md:flex items-center flex-1 max-w-sm mx-2">
-        <div
-          onClick={onOpenQuickVerify}
-          className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-white hover:border-[#3d5a80] text-slate-400 text-xs cursor-pointer shadow-2xs transition group"
-        >
-          <div className="flex items-center gap-2 truncate">
-            <Search className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#3d5a80] transition shrink-0" />
-            <span className="text-slate-500 font-medium truncate">
-              Search File #, CNIC, or Mauza...
-            </span>
+      {/* Center: Global Instant Search Bar (Hidden for Transfer Manager) */}
+      {currentUser.role !== 'transfer_manager' && (
+        <div className="hidden md:flex items-center flex-1 max-w-sm mx-2">
+          <div
+            onClick={onOpenQuickVerify}
+            className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-white hover:border-[#3d5a80] text-slate-400 text-xs cursor-pointer shadow-2xs transition group"
+          >
+            <div className="flex items-center gap-2 truncate">
+              <Search className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#3d5a80] transition shrink-0" />
+              <span className="text-slate-500 font-medium truncate">
+                Search File #, CNIC, or Mauza...
+              </span>
+            </div>
+            <kbd className="hidden xl:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-[#3d5a80] bg-[#e0fbfc] border border-[#98c1d9] rounded shrink-0">
+              Ctrl K
+            </kbd>
           </div>
-          <kbd className="hidden xl:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-[#3d5a80] bg-[#e0fbfc] border border-[#98c1d9] rounded shrink-0">
-            Ctrl K
-          </kbd>
         </div>
-      </div>
+      )}
 
       {/* Right: Actions */}
       <div className="flex items-center gap-2 shrink-0">

@@ -8,7 +8,9 @@ import {
   Filter, 
   Download,
   Building2,
-  Printer
+  Printer,
+  Eye,
+  Award
 } from 'lucide-react';
 import { 
   InstallmentFile, 
@@ -17,7 +19,8 @@ import {
   InstallmentCategory, 
   CashFileSite, 
   PlotSize, 
-  UserSession 
+  UserSession,
+  FileCertificateRecord
 } from '../../types';
 import { InstallmentFilesList } from '../InstallmentFilesList';
 import { CashFilesList } from '../CashFilesList';
@@ -29,18 +32,17 @@ interface FilesListViewProps {
   installmentFiles: InstallmentFile[];
   cashFiles: CashFile[];
   transferApplications: TransferApplication[];
+  fileCertificates?: FileCertificateRecord[];
   onSelectInstallmentFile: (file: InstallmentFile) => void;
   onSelectCashFile: (file: CashFile) => void;
   onAddNewFile?: () => void;
   onNewInstallmentFile?: () => void;
   onNewCashFile?: () => void;
-  onRecordInstallmentPayment: (file: InstallmentFile) => void;
   onRecordCashPayment: (file: CashFile) => void;
-  onTransferInstallmentFile: (file: InstallmentFile) => void;
-  onTransferCashFile: (file: CashFile) => void;
-  onPrintInstallmentLedger?: (file: InstallmentFile) => void;
   onPrintTransferApp: (app: TransferApplication) => void;
-  onStartDirectTransfer: () => void;
+  onViewTransferApp?: (app: TransferApplication) => void;
+  onOpenFileCertificate?: (app: TransferApplication) => void;
+  onOpenCertificateByFileNo?: (fileNo: string) => void;
   onDeleteInstallmentFile?: (id: string) => void;
   onDeleteCashFile?: (id: string) => void;
 }
@@ -52,18 +54,17 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
   installmentFiles,
   cashFiles,
   transferApplications,
+  fileCertificates = [],
   onSelectInstallmentFile,
   onSelectCashFile,
   onAddNewFile,
   onNewInstallmentFile,
   onNewCashFile,
-  onRecordInstallmentPayment,
   onRecordCashPayment,
-  onTransferInstallmentFile,
-  onTransferCashFile,
-  onPrintInstallmentLedger,
   onPrintTransferApp,
-  onStartDirectTransfer,
+  onViewTransferApp,
+  onOpenFileCertificate,
+  onOpenCertificateByFileNo,
   onDeleteInstallmentFile,
   onDeleteCashFile,
 }) => {
@@ -102,12 +103,6 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
                 <span>+ Add File</span>
               </button>
             )}
-            <button
-              onClick={onStartDirectTransfer}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border-2 border-[#3d5a80] text-[#3d5a80] hover:bg-[#e0fbfc] font-bold text-xs transition"
-            >
-              <span>+ Transfer Application</span>
-            </button>
           </div>
         </div>
 
@@ -182,11 +177,11 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
       {subTab === 'installment' && (
         <InstallmentFilesList
           files={installmentFiles}
+          fileCertificates={fileCertificates}
           onSelectFile={onSelectInstallmentFile}
           onNewFile={onAddNewFile || onNewInstallmentFile || (() => {})}
-          onPayInstallment={onRecordInstallmentPayment}
-          onTransferFile={onTransferInstallmentFile}
           onDeleteFile={onDeleteInstallmentFile || (() => {})}
+          onOpenCertificate={onOpenCertificateByFileNo}
         />
       )}
 
@@ -194,11 +189,12 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
       {subTab === 'cash' && (
         <CashFilesList
           files={cashFiles}
+          fileCertificates={fileCertificates}
           onSelectFile={onSelectCashFile}
           onNewFile={onAddNewFile || onNewCashFile || (() => {})}
           onRecordCashPayment={onRecordCashPayment}
-          onTransferFile={onTransferCashFile}
           onDeleteFile={onDeleteCashFile || (() => {})}
+          onOpenCertificate={onOpenCertificateByFileNo}
         />
       )}
 
@@ -215,12 +211,6 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
                   Biometric attested applications printed for physical signatures &amp; thumb impressions
                 </p>
               </div>
-              <button
-                onClick={onStartDirectTransfer}
-                className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition"
-              >
-                + Direct Counter Application
-              </button>
             </div>
 
             {transferApplications.length === 0 ? (
@@ -281,13 +271,40 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
                           </span>
                         </td>
                         <td className="py-3.5 px-4 text-right">
-                          <button
-                            onClick={() => onPrintTransferApp(app)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition"
-                          >
-                            <Printer className="w-3.5 h-3.5" />
-                            <span>Print Deed</span>
-                          </button>
+                          <div className="inline-flex items-center gap-1.5 flex-wrap justify-end">
+                            {onViewTransferApp && (
+                              <button
+                                onClick={() => onViewTransferApp(app)}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#3d5a80] hover:bg-[#293241] text-white font-bold text-xs shadow-xs transition"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>View File</span>
+                              </button>
+                            )}
+                            {app.status === 'Completed' && onOpenFileCertificate && (
+                              <button
+                                onClick={() => onOpenFileCertificate(app)}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#ee6c4d] hover:bg-[#e05837] text-white font-bold text-xs shadow-xs transition"
+                              >
+                                <Award className="w-3.5 h-3.5" />
+                                <span>File Certificate</span>
+                              </button>
+                            )}
+                            {!(
+                              app.status === 'Completed' &&
+                              (currentUser.role === 'admin' ||
+                                currentUser.role === 'transfer_officer' ||
+                                currentUser.role === 'transfer_manager')
+                            ) && (
+                              <button
+                                onClick={() => onPrintTransferApp(app)}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition"
+                              >
+                                <Printer className="w-3.5 h-3.5" />
+                                <span>Print Deed</span>
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}

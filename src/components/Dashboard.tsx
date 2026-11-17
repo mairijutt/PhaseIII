@@ -11,7 +11,8 @@ import {
   UserCheck,
   CheckCircle2,
   MapPin,
-  ShieldCheck
+  ShieldCheck,
+  FileCheck2
 } from 'lucide-react';
 import { 
   InstallmentFile, 
@@ -38,6 +39,7 @@ interface DashboardProps {
   onAddNewFile: () => void;
   onNavigateToDeploymentHub: () => void;
   onNavigateToAppointments: () => void;
+  onNavigateToSavedDeeds?: (appId?: string) => void;
   onDownloadHostingerZip: () => void;
 }
 
@@ -55,13 +57,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onSelectCashFile,
   onAddNewFile,
   onNavigateToAppointments,
+  onNavigateToSavedDeeds,
 }) => {
   const isOfficer = currentUser.role === 'transfer_officer';
+  const isTransferManager = currentUser.role === 'transfer_manager';
   const canAddFiles = currentUser.role === 'super_admin' || currentUser.role === 'admin';
   const FIXED_TRANSFER_FEE = 10000;
 
   // Scheduled slots for queue
   const scheduledSlots = appointments.filter((a) => a.status === 'Scheduled');
+  const pendingManagerDeeds = transferApplications.filter((a) => a.status !== 'Completed');
+  const completedManagerDeeds = transferApplications.filter((a) => a.status === 'Completed');
 
   // Quota breakdown counts (for Admin / Super Admin)
   const categoryCounts: Record<InstallmentCategory, number> = {
@@ -98,24 +104,44 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </span>
                 <span className="text-xs text-[#98c1d9] font-medium hidden sm:inline">•</span>
                 <span className="text-xs text-[#e0fbfc] font-medium hidden sm:inline">
-                  {isOfficer ? (currentUser.accountLabel || 'Officer Counter Desk') : 'Transfer & Land Directorate'}
+                  {isOfficer
+                    ? currentUser.accountLabel || 'Officer Counter Desk'
+                    : isTransferManager
+                    ? 'Deed Printing, Physical Biometrics & Scan Finalization'
+                    : 'Transfer & Land Directorate'}
                 </span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">
-                {isOfficer ? `${currentUser.accountLabel || 'Transfer Officer'} Dashboard` : 'Executive Transfer Dashboard'}
+                {isOfficer
+                  ? `${currentUser.accountLabel || 'Transfer Officer'} Dashboard`
+                  : isTransferManager
+                  ? 'Transfer Manager Dashboard'
+                  : 'Executive Transfer Dashboard'}
               </h1>
             </div>
           </div>
 
           {/* Quick Primary Actions */}
           <div className="flex items-center gap-3 flex-wrap shrink-0">
-            <button
-              onClick={onScheduleSlot}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#ee6c4d] hover:bg-[#e05837] text-white text-xs font-black shadow-md shadow-[#ee6c4d]/30 border border-[#ee6c4d] transition active:scale-95"
-            >
-              <Calendar className="w-4 h-4 text-white" />
-              <span>Schedule Transfer Slot</span>
-            </button>
+            {isTransferManager ? (
+              onNavigateToSavedDeeds && (
+                <button
+                  onClick={() => onNavigateToSavedDeeds()}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#ee6c4d] hover:bg-[#e05837] text-white text-xs font-black shadow-md shadow-[#ee6c4d]/30 border border-[#ee6c4d] transition active:scale-95"
+                >
+                  <FileCheck2 className="w-4 h-4 text-white" />
+                  <span>Open Saved Transfer Deeds ({pendingManagerDeeds.length})</span>
+                </button>
+              )
+            ) : (
+              <button
+                onClick={onScheduleSlot}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#ee6c4d] hover:bg-[#e05837] text-white text-xs font-black shadow-md shadow-[#ee6c4d]/30 border border-[#ee6c4d] transition active:scale-95"
+              >
+                <Calendar className="w-4 h-4 text-white" />
+                <span>Schedule Transfer Slot</span>
+              </button>
+            )}
 
             {canAddFiles && (
               <button
@@ -132,7 +158,70 @@ export const Dashboard: React.FC<DashboardProps> = ({
       </div>
 
       {/* 2. Key Metrics Row */}
-      {isOfficer ? (
+      {isTransferManager ? (
+        /* Transfer Manager View: 3 Cards */
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div
+            onClick={() => onNavigateToSavedDeeds && onNavigateToSavedDeeds()}
+            className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#ee6c4d] hover:shadow-md transition cursor-pointer group"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black uppercase tracking-wider text-[#293241]">
+                Pending Print &amp; Scan
+              </span>
+              <div className="w-10 h-10 rounded-xl bg-[#ee6c4d]/10 text-[#ee6c4d] flex items-center justify-center group-hover:bg-[#ee6c4d] group-hover:text-white transition">
+                <Clock className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-black text-[#293241] tracking-tight">
+                {pendingManagerDeeds.length} Deeds
+              </div>
+              <p className="mt-1 text-xs text-slate-500">
+                Saved by officers — awaiting print, physical thumb/sign &amp; scan upload
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#3d5a80] transition">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black uppercase tracking-wider text-[#293241]">
+                Completed Transfers
+              </span>
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-black text-[#293241] tracking-tight">
+                {completedManagerDeeds.length} Done
+              </div>
+              <p className="mt-1 text-xs text-emerald-700 font-semibold">
+                Scanned documents archived &amp; ownership transferred
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#3d5a80] transition">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black uppercase tracking-wider text-[#293241]">
+                Total Saved Deeds
+              </span>
+              <div className="w-10 h-10 rounded-xl bg-[#e0fbfc] text-[#3d5a80] flex items-center justify-center border border-[#98c1d9]">
+                <FileCheck2 className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <div className="text-2xl font-black text-[#293241] tracking-tight">
+                {transferApplications.length} Files
+              </div>
+              <p className="mt-1 text-xs text-[#3d5a80] font-semibold">
+                All officer-submitted transfer deeds
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : isOfficer ? (
         /* Transfer Officer View: 2 Cards Only */
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Card 1: Total Transferred (Officer) */}
@@ -278,7 +367,85 @@ export const Dashboard: React.FC<DashboardProps> = ({
       )}
 
       {/* 3. Operational Section */}
-      {isOfficer ? (
+      {isTransferManager ? (
+        <div className="bg-white rounded-2xl border border-[#98c1d9]/60 shadow-xs p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <div className="flex items-center gap-2">
+                <FileCheck2 className="w-4 h-4 text-[#3d5a80]" />
+                <h2 className="text-sm font-black text-[#293241]">
+                  Saved Transfer Deeds Queue
+                </h2>
+              </div>
+              <p className="text-[11px] text-[#3d5a80]">
+                Open any saved deed to print, obtain Seller &amp; Buyer ink thumb impressions &amp; signatures, upload scanned copies, and complete the transfer.
+              </p>
+            </div>
+            {onNavigateToSavedDeeds && (
+              <button
+                onClick={() => onNavigateToSavedDeeds()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#3d5a80] hover:bg-[#293241] text-white text-[11px] font-bold transition shrink-0"
+              >
+                <span>View All Saved Deeds</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {transferApplications.length === 0 ? (
+            <div className="text-center py-10 text-slate-400 text-xs">
+              <FileCheck2 className="w-8 h-8 text-slate-300 mx-auto mb-1.5" />
+              <p className="font-bold text-slate-700">No Saved Transfer Deeds Yet</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Transfer deeds saved by Counter Officers will appear here for printing and scan upload.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {transferApplications.slice(0, 8).map((app) => {
+                const fileNo = app.installmentFileNo || app.cashFileNo || 'Direct';
+                const isDone = app.status === 'Completed';
+                return (
+                  <div
+                    key={app.id}
+                    className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-[#e0fbfc]/20 hover:border-[#98c1d9] transition flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono font-bold text-[#293241] text-[11px] px-1.5 py-0.5 rounded bg-white border border-slate-200">
+                          {app.applicationNo}
+                        </span>
+                        <span
+                          className={`font-bold text-[10px] px-1.5 py-0.5 rounded ${
+                            isDone
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                              : 'bg-amber-100 text-amber-800 border border-amber-200'
+                          }`}
+                        >
+                          {isDone ? 'Transfer Done' : 'Pending Print & Scan'}
+                        </span>
+                      </div>
+                      <div className="font-bold text-[#293241] truncate mt-1">
+                        {app.buyerName} <span className="text-[#ee6c4d] font-normal">&larr;</span> {app.sellerName}
+                      </div>
+                      <div className="text-[10px] text-[#3d5a80] truncate font-medium">
+                        File: {fileNo} ({app.fileCategoryType}) • {app.counterName} • Scans: {app.scannedDocuments?.length || 0}
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => onNavigateToSavedDeeds && onNavigateToSavedDeeds(app.id)}
+                      className="px-3.5 py-1.5 rounded-lg bg-[#ee6c4d] hover:bg-[#e05837] text-white font-bold text-[11px] shadow-2xs transition shrink-0"
+                    >
+                      Open Form
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : isOfficer ? (
         /* Transfer Officer View: Full Width Upcoming Appointments Allocated by Admin */
         <div className="bg-white rounded-2xl border border-[#98c1d9]/60 shadow-xs p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
@@ -528,8 +695,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
       )}
 
-      {/* 4. Portfolio Quotas & Land Health (Super Admin & Admin only, hidden for Officer) */}
-      {!isOfficer && (
+      {/* 4. Portfolio Quotas & Land Health (Super Admin & Admin only, hidden for Officer & Transfer Manager) */}
+      {!isOfficer && !isTransferManager && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div>

@@ -149,7 +149,7 @@ export interface CashFile {
 // WECHS MULTAN PHASE III TRANSFER MODULE TYPES
 // ==========================================
 
-export type UserRole = 'super_admin' | 'admin' | 'transfer_officer';
+export type UserRole = 'super_admin' | 'admin' | 'transfer_officer' | 'transfer_manager';
 
 export interface SystemUser {
   id: string;
@@ -163,6 +163,8 @@ export interface SystemUser {
   roomNo?: string;
   designation: string;
   passwordHash: string; // Plain/hash for auth check
+  allowedIps?: string[]; // Authorized IP addresses (IPv4, IPv6, CIDR, or wildcard)
+  ipRestrictionEnabled?: boolean; // Mandatory for admin & transfer_officer; optional for super_admin
   status: 'active' | 'inactive';
   createdAt: string;
   lastLoginAt?: string;
@@ -189,6 +191,7 @@ export interface UserSession {
   role: UserRole;
   accountId?: string; // Assigned if transfer_officer
   accountLabel?: string;
+  loginIp?: string; // Detected IP address used at authentication
   token?: string;
   loginTime?: string;
 }
@@ -239,11 +242,15 @@ export interface TransferSlotAppointment {
   sellerName: string;
   sellerPhone: string;
 
-  // Optional hints or auto-matched file:
+  // File particulars selected at scheduling (editable by officer at transfer start):
   fileCategoryHint?: 'Installment' | 'Cash';
+  installmentCategoryHint?: InstallmentCategory;
+  installmentPlotSizeHint?: PlotSize;
+  cashSiteHint?: CashFileSite;
+  cashMozajatHint?: string;
   fileNoHint?: string;
 
-  status: 'Scheduled' | 'Arrived / In Counter' | 'Completed' | 'Cancelled';
+  status: 'Scheduled' | 'Arrived / In Counter' | 'Pending Manager' | 'Completed' | 'Cancelled';
   smsNotificationSent: boolean;
   smsSentAt?: string;
   smsBuyerMessage?: string;
@@ -300,6 +307,17 @@ export interface SMSLog {
   deliveryResponseCode?: string;
 }
 
+export interface ScannedDocument {
+  id: string;
+  name: string;
+  label: string;
+  mimeType: string;
+  sizeBytes: number;
+  dataUrl: string;
+  uploadedAt: string;
+  uploadedBy?: string;
+}
+
 export interface TransferApplication {
   id: string;
   applicationNo: string; // e.g. "WECHS-PH3-APP-2026-0089"
@@ -337,6 +355,8 @@ export interface TransferApplication {
   sellerTransferFeeVoucherUrl?: string;
   transferFeeAmount: number;
   transferFeeVoucherNo: string;
+  transferFeeChallanUrl?: string;
+  transferFeeChallanName?: string;
 
   // Buyer Details
   buyerName: string;
@@ -357,10 +377,45 @@ export interface TransferApplication {
   signatureBuyerCompleted: boolean;
   officerAttestationCompleted: boolean;
 
+  // Officer lock & Transfer Manager finalization
+  lockedByOfficer?: boolean;
+  officerSavedAt?: string;
+  scannedDocuments?: ScannedDocument[];
+  managerFinalizedAt?: string;
+  managerFinalizedBy?: string;
+
   status: 'In Progress' | 'Completed' | 'Pending Verification';
   remarks?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface FileCertificateRecord {
+  id: string;
+  certificateNo: string;
+  issueDate: string;
+  applicationNo?: string;
+  fileCategoryType: 'Installment' | 'Cash';
+  fileNo: string;
+  membershipNo?: string;
+  quotaOrSite: string;
+  sizeOrMauza: string;
+  dimensionsOrBlock?: string;
+  buyerName: string;
+  buyerFatherOrHusband: string;
+  buyerCnic: string;
+  buyerPhone: string;
+  buyerAddress: string;
+  buyerPhotoUrl?: string;
+  buyerNomineeName: string;
+  buyerNomineeRelation: string;
+  buyerNomineeCnic?: string;
+  sellerName?: string;
+  transferDate?: string;
+  authorizedBy?: string;
+  remarks?: string;
+  createdAt: string;
+  createdBy: string;
 }
 
 export type ActiveTab = 
@@ -373,4 +428,6 @@ export type ActiveTab =
   | 'user-management' 
   | 'settings'
   | 'add-file'
-  | 'transfer-application';
+  | 'transfer-application'
+  | 'transfer-manager'
+  | 'file-certificate';

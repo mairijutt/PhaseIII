@@ -4,7 +4,6 @@ import {
   Search, 
   CheckCircle2, 
   AlertTriangle, 
-  ArrowRight, 
   Building2, 
   User, 
   Phone, 
@@ -12,12 +11,9 @@ import {
   Layers, 
   Banknote, 
   QrCode,
-  FileCheck2,
-  Calendar,
-  Printer
+  Calendar
 } from 'lucide-react';
 import { InstallmentFile, CashFile, UserSession } from '../../types';
-import { formatPKR } from '../../services/storageService';
 
 interface QuickFileVerifyViewProps {
   currentUser: UserSession;
@@ -25,8 +21,6 @@ interface QuickFileVerifyViewProps {
   cashFiles: CashFile[];
   onSelectInstallmentFile: (file: InstallmentFile) => void;
   onSelectCashFile: (file: CashFile) => void;
-  onStartTransferWithFile: (file: InstallmentFile | CashFile, type: 'Installment' | 'Cash') => void;
-  onPrintLedger?: (file: InstallmentFile) => void;
 }
 
 export const QuickFileVerifyView: React.FC<QuickFileVerifyViewProps> = ({
@@ -35,8 +29,6 @@ export const QuickFileVerifyView: React.FC<QuickFileVerifyViewProps> = ({
   cashFiles,
   onSelectInstallmentFile,
   onSelectCashFile,
-  onStartTransferWithFile,
-  onPrintLedger,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMatch, setSelectedMatch] = useState<{
@@ -162,8 +154,6 @@ export const QuickFileVerifyView: React.FC<QuickFileVerifyViewProps> = ({
               {matchingInstallment.map((file) => {
                 const isSelected =
                   selectedMatch?.type === 'Installment' && selectedMatch.file.id === file.id;
-                const totalPaid = file.installments.reduce((sum, i) => sum + (i.amountPaid || 0), 0);
-                const remaining = file.totalPrice - totalPaid;
 
                 return (
                   <div
@@ -410,26 +400,7 @@ export const QuickFileVerifyView: React.FC<QuickFileVerifyViewProps> = ({
                     >
                       View Complete File Dossier
                     </button>
-                    {selectedMatch.type === 'Installment' && onPrintLedger && (
-                      <button
-                        onClick={() => onPrintLedger(selectedMatch.file as InstallmentFile)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                        <span>Print Ledger</span>
-                      </button>
-                    )}
                   </div>
-
-                  {/* Primary Transfer Action */}
-                  <button
-                    onClick={() => onStartTransferWithFile(selectedMatch.file, selectedMatch.type)}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-950/20 transition"
-                  >
-                    <FileCheck2 className="w-4 h-4" />
-                    <span>Proceed to Transfer Counter</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
                 </div>
               </div>
             </div>

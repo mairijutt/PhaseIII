@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { X, Layers, Calculator, UserCheck, ShieldCheck, Check } from 'lucide-react';
-import { InstallmentFile, InstallmentCategory, PlotSize, PLOT_SIZE_CONFIG, Installment } from '../types';
-import { formatPKR } from '../services/storageService';
+import { X, Layers, Check } from 'lucide-react';
+import { InstallmentFile, InstallmentCategory, PlotSize, PLOT_SIZE_CONFIG } from '../types';
 
 interface InstallmentFileModalProps {
   isOpen: boolean;
@@ -21,10 +20,6 @@ export const InstallmentFileModal: React.FC<InstallmentFileModalProps> = ({
   const [fileNo, setFileNo] = useState('');
   const [membershipNo, setMembershipNo] = useState('');
   const [bookingDate, setBookingDate] = useState(new Date().toISOString().split('T')[0]);
-  const [totalPrice, setTotalPrice] = useState<number>(8500000);
-  const [downPayment, setDownPayment] = useState<number>(1700000);
-  const [installmentCount, setInstallmentCount] = useState<number>(8);
-  const [installmentFrequency, setInstallmentFrequency] = useState<'Quarterly' | 'Monthly' | 'Bi-Annual'>('Quarterly');
   const [notes, setNotes] = useState('');
 
   // Owner details
@@ -43,25 +38,17 @@ export const InstallmentFileModal: React.FC<InstallmentFileModalProps> = ({
   // Auto-generate file prefix on category or size change if new file
   useEffect(() => {
     if (!initialFile) {
-      const catCode = category === 'Wapda' ? 'WPD' : category === 'Mapco' ? 'MPC' : category === 'Govt' ? 'GVT' : 'GP';
+      const catCode =
+        category === 'Wapda'
+          ? 'WPD'
+          : category === 'Mapco'
+          ? 'MPC'
+          : category === 'Govt'
+          ? 'GVT'
+          : 'GP';
       const randNum = Math.floor(100 + Math.random() * 900);
       setFileNo(`${catCode}-${size}-0${randNum}`);
       setMembershipNo(`MS-${catCode}-${Math.floor(1000 + Math.random() * 9000)}`);
-
-      // Set standard default pricing based on size
-      if (size === 'A20') {
-        setTotalPrice(8500000);
-        setDownPayment(1700000);
-      } else if (size === 'B10') {
-        setTotalPrice(4800000);
-        setDownPayment(1200000);
-      } else if (size === 'C7') {
-        setTotalPrice(3500000);
-        setDownPayment(700000);
-      } else if (size === 'D5') {
-        setTotalPrice(2600000);
-        setDownPayment(500000);
-      }
     }
   }, [category, size, initialFile]);
 
@@ -73,10 +60,6 @@ export const InstallmentFileModal: React.FC<InstallmentFileModalProps> = ({
       setFileNo(initialFile.fileNo);
       setMembershipNo(initialFile.membershipNo);
       setBookingDate(initialFile.bookingDate);
-      setTotalPrice(initialFile.totalPrice);
-      setDownPayment(initialFile.downPayment);
-      setInstallmentCount(initialFile.installmentCount);
-      setInstallmentFrequency(initialFile.installmentFrequency);
       setNotes(initialFile.notes || '');
 
       setFullName(initialFile.currentOwner.fullName);
@@ -95,56 +78,12 @@ export const InstallmentFileModal: React.FC<InstallmentFileModalProps> = ({
 
   if (!isOpen) return null;
 
-  const remainingBalance = Math.max(0, totalPrice - downPayment);
-  const perInstallmentAmount = installmentCount > 0 ? Math.round(remainingBalance / installmentCount) : 0;
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!fileNo || !fullName || !cnic || !phone || !address) {
       alert('Please fill in all required fields (File No, Full Name, CNIC, Phone, Address).');
       return;
-    }
-
-    // Build or preserve installments
-    let installments: Installment[] = initialFile ? [...initialFile.installments] : [];
-
-    if (!initialFile || installments.length === 0) {
-      // Create fresh installment schedule
-      const monthsToAdd = installmentFrequency === 'Monthly' ? 1 : installmentFrequency === 'Bi-Annual' ? 6 : 3;
-
-      // Down payment record
-      installments.push({
-        id: `inst-${Date.now()}-0`,
-        installmentNo: 0,
-        title: 'Down Payment / Booking Advance',
-        dueDate: bookingDate,
-        amountDue: downPayment,
-        amountPaid: downPayment,
-        paidDate: bookingDate,
-        paymentMethod: 'Bank Pay Order',
-        bankName: 'Official Society Account',
-        receiptNo: `RCP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-        status: 'Paid',
-      });
-
-      // Subsequent installments
-      const baseDate = new Date(bookingDate);
-      for (let i = 1; i <= installmentCount; i++) {
-        const nextDate = new Date(baseDate);
-        nextDate.setMonth(nextDate.getMonth() + i * monthsToAdd);
-        const dateStr = nextDate.toISOString().split('T')[0];
-
-        installments.push({
-          id: `inst-${Date.now()}-${i}`,
-          installmentNo: i,
-          title: i === installmentCount ? `${i}th & Final Possession Installment` : `${i}th Installment`,
-          dueDate: dateStr,
-          amountDue: perInstallmentAmount,
-          amountPaid: 0,
-          status: 'Pending',
-        });
-      }
     }
 
     const newRecord: InstallmentFile = {
@@ -154,11 +93,11 @@ export const InstallmentFileModal: React.FC<InstallmentFileModalProps> = ({
       category,
       size,
       bookingDate,
-      totalPrice,
-      downPayment,
-      installmentCount,
-      installmentFrequency,
-      installments,
+      totalPrice: initialFile?.totalPrice ?? 0,
+      downPayment: initialFile?.downPayment ?? 0,
+      installmentCount: initialFile?.installmentCount ?? 0,
+      installmentFrequency: initialFile?.installmentFrequency ?? 'Quarterly',
+      installments: initialFile ? initialFile.installments : [],
       currentOwner: {
         fullName,
         fatherOrHusbandName,
@@ -194,7 +133,7 @@ export const InstallmentFileModal: React.FC<InstallmentFileModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-white">
-                {initialFile ? 'Edit Installment File' : 'Create New Installment File'}
+                {initialFile ? 'Edit Installment Category File' : 'Add Installment Category File'}
               </h3>
               <p className="text-xs text-slate-400">
                 Wapda, Mapco, Govt &amp; General Public Quotas | Sizes A20, B10, C7, D5
@@ -215,14 +154,14 @@ export const InstallmentFileModal: React.FC<InstallmentFileModalProps> = ({
           <div className="space-y-3">
             <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-600" />
-              1. File Category &amp; Plot Size
+              1. File Quota Category &amp; Plot Size
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Category */}
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  File Quota Category <span className="text-red-500">*</span>
+                  Quota Sub-Category <span className="text-red-500">*</span>
                 </label>
                 <div className="grid grid-cols-2 gap-1.5">
                   {(['Wapda', 'Mapco', 'Govt', 'General Public'] as InstallmentCategory[]).map((cat) => (
@@ -274,11 +213,11 @@ export const InstallmentFileModal: React.FC<InstallmentFileModalProps> = ({
             </div>
           </div>
 
-          {/* Section 2: File Numbers & Pricing Schedule */}
+          {/* Section 2: File Numbers */}
           <div className="space-y-3 pt-3 border-t border-slate-100">
             <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-600" />
-              2. File Numbers &amp; Payment Schedule
+              2. File Registration Numbers
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -311,7 +250,7 @@ export const InstallmentFileModal: React.FC<InstallmentFileModalProps> = ({
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Booking Date <span className="text-red-500">*</span>
+                  Registration Date <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="date"
@@ -320,79 +259,6 @@ export const InstallmentFileModal: React.FC<InstallmentFileModalProps> = ({
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 text-slate-800 focus:outline-none focus:border-emerald-500"
                   required
                 />
-              </div>
-            </div>
-
-            {/* Financial Calculator Row */}
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Total Plot Price (PKR) <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    value={totalPrice}
-                    onChange={(e) => setTotalPrice(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
-                    required
-                  />
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">{formatPKR(totalPrice)}</span>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Down Payment (PKR) <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    value={downPayment}
-                    onChange={(e) => setDownPayment(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 font-bold text-emerald-700 focus:outline-none focus:border-emerald-500"
-                    required
-                  />
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">{formatPKR(downPayment)}</span>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Installments Count
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={36}
-                    value={installmentCount}
-                    onChange={(e) => setInstallmentCount(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 font-semibold text-slate-800 focus:outline-none focus:border-emerald-500"
-                  />
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">Default 8 quarters</span>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Frequency
-                  </label>
-                  <select
-                    value={installmentFrequency}
-                    onChange={(e) => setInstallmentFrequency(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-slate-800 bg-white focus:outline-none focus:border-emerald-500"
-                  >
-                    <option value="Quarterly">Quarterly (3 Months)</option>
-                    <option value="Monthly">Monthly</option>
-                    <option value="Bi-Annual">Bi-Annual (6 Months)</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Live Calculator Summary */}
-              <div className="flex flex-wrap items-center justify-between text-[11px] pt-2 border-t border-slate-200 text-slate-600">
-                <span>
-                  Remaining Balance: <strong className="text-slate-900">{formatPKR(remainingBalance)}</strong>
-                </span>
-                <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">
-                  ~ {formatPKR(perInstallmentAmount)} per installment ({installmentCount} installments)
-                </span>
               </div>
             </div>
           </div>
@@ -578,7 +444,7 @@ export const InstallmentFileModal: React.FC<InstallmentFileModalProps> = ({
               className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow-md shadow-emerald-900/20 transition flex items-center gap-2"
             >
               <Check className="w-4 h-4" />
-              {initialFile ? 'Update Installment File' : 'Save & Register File'}
+              {initialFile ? 'Update File' : 'Save & Register File'}
             </button>
           </div>
         </form>

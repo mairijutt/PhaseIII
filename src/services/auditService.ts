@@ -1,4 +1,5 @@
 import { AuditLog, AuditActionType, UserRole } from '../types';
+import { getCachedClientIp } from './ipService';
 
 const AUDIT_STORAGE_KEY = 'wechs_audit_logs_v1';
 
@@ -104,7 +105,7 @@ export const logAuditEvent = (params: {
     targetType: params.targetType,
     targetId: params.targetId,
     details: params.details,
-    ipAddress: params.ipAddress || '192.168.10.X (WECHS Terminal)',
+    ipAddress: params.ipAddress || getCachedClientIp() || 'Unverified Terminal',
     timestamp: new Date().toISOString(),
   };
 

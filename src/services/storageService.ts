@@ -1,4 +1,12 @@
-import { InstallmentFile, CashFile, Installment, FileTransferRecord, OwnerDetails } from '../types';
+import {
+  InstallmentFile,
+  CashFile,
+  Installment,
+  FileTransferRecord,
+  OwnerDetails,
+  PLOT_SIZE_CONFIG,
+  PlotSize
+} from '../types';
 import { INITIAL_INSTALLMENT_FILES, INITIAL_CASH_FILES } from '../data/initialData';
 
 const STORAGE_KEYS = {
@@ -53,6 +61,11 @@ export const saveCashFiles = (files: CashFile[]): void => {
 export const resetToInitialData = (): { installmentFiles: InstallmentFile[]; cashFiles: CashFile[] } => {
   saveInstallmentFiles(INITIAL_INSTALLMENT_FILES);
   saveCashFiles(INITIAL_CASH_FILES);
+  try {
+    localStorage.removeItem(WECHS_KEYS.FILE_CERTIFICATES);
+  } catch {
+    // ignore storage errors
+  }
   return { installmentFiles: INITIAL_INSTALLMENT_FILES, cashFiles: INITIAL_CASH_FILES };
 };
 
@@ -176,12 +189,47 @@ export const transferInstallmentFile = (
   const updatedFile: InstallmentFile = {
     ...target,
     currentOwner: newOwner,
+    status: 'Transferred',
     transferHistory: [transferRecord, ...(target.transferHistory || [])],
     updatedAt: new Date().toISOString(),
   };
 
   files[fileIndex] = updatedFile;
   saveInstallmentFiles(files);
+
+  // Auto-generate File Certificate for this respective file
+  const sizeInfo = PLOT_SIZE_CONFIG[target.size];
+  const issueDate = transferRecord.transferDate;
+  const certs = getFileCertificates();
+  const autoCert: FileCertificateRecord = {
+    id: `cert-${transferRecord.id}`,
+    certificateNo: `WECHS-CERT-${issueDate.slice(0, 4)}-${String(Math.floor(1000 + Math.random() * 9000))}`,
+    issueDate,
+    applicationNo: transferRecord.transferNo,
+    fileCategoryType: 'Installment',
+    fileNo: target.fileNo,
+    membershipNo: target.membershipNo || `MS-${target.fileNo}`,
+    quotaOrSite: target.category,
+    sizeOrMauza: `${target.size} (${sizeInfo?.title || ''})`,
+    dimensionsOrBlock: sizeInfo?.typicalDimensions || '',
+    buyerName: newOwner.fullName,
+    buyerFatherOrHusband: newOwner.fatherOrHusbandName || '',
+    buyerCnic: newOwner.cnic || '',
+    buyerPhone: newOwner.phone || '',
+    buyerAddress: newOwner.address || '',
+    buyerPhotoUrl: newOwner.photoUrl,
+    buyerNomineeName: newOwner.nomineeName || '',
+    buyerNomineeRelation: newOwner.nomineeRelation || 'Wife',
+    buyerNomineeCnic: newOwner.nomineeCnic,
+    sellerName: target.currentOwner.fullName,
+    transferDate: issueDate,
+    authorizedBy: 'Transfer Manager / Secretary, W.E.C.H.S. Multan Phase III',
+    remarks: `Automatically issued upon transfer ${transferRecord.transferNo} of File ${target.fileNo} to ${newOwner.fullName}.`,
+    createdAt: new Date().toISOString(),
+    createdBy: transferData.transferOfficer || 'System Auto-Issued',
+  };
+  saveFileCertificates([autoCert, ...certs]);
+
   return updatedFile;
 };
 
@@ -216,12 +264,46 @@ export const transferCashFile = (
   const updatedFile: CashFile = {
     ...target,
     currentOwner: newOwner,
+    status: 'Transferred',
     transferHistory: [transferRecord, ...(target.transferHistory || [])],
     updatedAt: new Date().toISOString(),
   };
 
   files[fileIndex] = updatedFile;
   saveCashFiles(files);
+
+  // Auto-generate File Certificate for this respective Cash file
+  const issueDate = transferRecord.transferDate;
+  const certs = getFileCertificates();
+  const autoCert: FileCertificateRecord = {
+    id: `cert-${transferRecord.id}`,
+    certificateNo: `WECHS-CERT-${issueDate.slice(0, 4)}-${String(Math.floor(1000 + Math.random() * 9000))}`,
+    issueDate,
+    applicationNo: transferRecord.transferNo,
+    fileCategoryType: 'Cash',
+    fileNo: target.fileNo,
+    membershipNo: target.receiptNo || target.fileNo,
+    quotaOrSite: target.site,
+    sizeOrMauza: target.mozajat || 'Mauza Bosan',
+    dimensionsOrBlock: target.khasraNo ? `Khasra ${target.khasraNo}` : 'As per Site Plan',
+    buyerName: newOwner.fullName,
+    buyerFatherOrHusband: newOwner.fatherOrHusbandName || '',
+    buyerCnic: newOwner.cnic || '',
+    buyerPhone: newOwner.phone || '',
+    buyerAddress: newOwner.address || '',
+    buyerPhotoUrl: newOwner.photoUrl,
+    buyerNomineeName: newOwner.nomineeName || '',
+    buyerNomineeRelation: newOwner.nomineeRelation || 'Wife',
+    buyerNomineeCnic: newOwner.nomineeCnic,
+    sellerName: target.currentOwner.fullName,
+    transferDate: issueDate,
+    authorizedBy: 'Transfer Manager / Secretary, W.E.C.H.S. Multan Phase III',
+    remarks: `Automatically issued upon transfer ${transferRecord.transferNo} of Cash File ${target.fileNo} to ${newOwner.fullName}.`,
+    createdAt: new Date().toISOString(),
+    createdBy: transferData.transferOfficer || 'System Auto-Issued',
+  };
+  saveFileCertificates([autoCert, ...certs]);
+
   return updatedFile;
 };
 
@@ -241,10 +323,11 @@ const WECHS_KEYS = {
   APPOINTMENTS: 'wechs_appointments_v1',
   TRANSFER_APPLICATIONS: 'wechs_transfer_applications_v1',
   USER_SESSION: 'wechs_user_session_v1',
+  FILE_CERTIFICATES: 'wechs_file_certificates_v1',
 };
 
-import { TransferSlotAppointment, TransferApplication, UserSession, UserRole } from '../types';
-import { INITIAL_APPOINTMENTS, INITIAL_TRANSFER_APPLICATIONS, OFFICER_ACCOUNTS } from '../data/initialData';
+import { TransferSlotAppointment, TransferApplication, UserSession, FileCertificateRecord } from '../types';
+import { INITIAL_APPOINTMENTS, INITIAL_TRANSFER_APPLICATIONS } from '../data/initialData';
 
 export const getAppointments = (): TransferSlotAppointment[] => {
   try {
@@ -287,6 +370,25 @@ export const saveTransferApplications = (apps: TransferApplication[]): void => {
     localStorage.setItem(WECHS_KEYS.TRANSFER_APPLICATIONS, JSON.stringify(apps));
   } catch (err) {
     console.error('Error saving transfer applications:', err);
+  }
+};
+
+export const getFileCertificates = (): FileCertificateRecord[] => {
+  try {
+    const raw = localStorage.getItem(WECHS_KEYS.FILE_CERTIFICATES);
+    if (!raw) return [];
+    return JSON.parse(raw);
+  } catch (err) {
+    console.error('Error reading file certificates:', err);
+    return [];
+  }
+};
+
+export const saveFileCertificates = (certs: FileCertificateRecord[]): void => {
+  try {
+    localStorage.setItem(WECHS_KEYS.FILE_CERTIFICATES, JSON.stringify(certs));
+  } catch (err) {
+    console.error('Error saving file certificates:', err);
   }
 };
 
@@ -348,4 +450,304 @@ export const findRegisteredFileByFileNo = (
 
   return { found: false };
 };
+
+// ==========================================
+// AUTO-FILE CREATION & AUTO-CERTIFICATE SYNC
+// ==========================================
+
+const buildOwnerFromSeller = (app: TransferApplication): OwnerDetails => ({
+  fullName: app.sellerName || 'Previous Owner',
+  fatherOrHusbandName: app.sellerFatherOrHusband || '',
+  cnic: app.sellerCnic || '',
+  phone: app.sellerPhone || '',
+  address: app.sellerAddress || '',
+  city: 'Multan',
+  nomineeName: 'N/A',
+  nomineeRelation: 'Self',
+  photoUrl: app.sellerPhotoUrl,
+});
+
+const buildOwnerFromBuyer = (app: TransferApplication): OwnerDetails => ({
+  fullName: app.buyerName,
+  fatherOrHusbandName: app.buyerFatherOrHusband || '',
+  cnic: app.buyerCnic || '',
+  phone: app.buyerPhone || '',
+  address: app.buyerAddress || '',
+  city: 'Multan',
+  nomineeName: app.buyerNomineeName || '',
+  nomineeRelation: app.buyerNomineeRelation || 'Wife',
+  nomineeCnic: app.buyerNomineeCnic,
+  photoUrl: app.buyerPhotoUrl,
+});
+
+const buildTransferRecordFromApp = (app: TransferApplication): FileTransferRecord => {
+  const transferDate =
+    (app.managerFinalizedAt ? app.managerFinalizedAt.split('T')[0] : '') ||
+    app.applicationDate ||
+    new Date().toISOString().split('T')[0];
+
+  return {
+    id: `trn-${app.id}`,
+    transferDate,
+    transferNo: `TRF-${app.applicationNo.replace(/[^A-Z0-9]/gi, '').slice(-8) || Date.now()}`,
+    previousOwner: buildOwnerFromSeller(app),
+    newOwner: buildOwnerFromBuyer(app),
+    transferFee: app.transferFeeAmount || 10000,
+    affidavitNo: app.transferFeeVoucherNo || app.applicationNo,
+    transferOfficer: app.transferOfficerName || 'Transfer Officer',
+    status: 'Completed',
+    remarks: `Completed by ${app.managerFinalizedBy || 'Transfer Manager'} • Deed #${app.applicationNo} • ${
+      app.scannedDocuments?.length || 0
+    } Scanned Doc(s)`,
+  };
+};
+
+const createAutoCertificateFromApp = (
+  app: TransferApplication,
+  membershipNo?: string
+): FileCertificateRecord => {
+  const isInst = app.fileCategoryType === 'Installment';
+  const fileNo =
+    (isInst ? app.installmentFileNo : app.cashFileNo) || app.applicationNo;
+  const plotSize = (app.installmentPlotSize || 'A20') as PlotSize;
+  const sizeInfo = PLOT_SIZE_CONFIG[plotSize];
+  const issueDate =
+    (app.managerFinalizedAt ? app.managerFinalizedAt.split('T')[0] : '') ||
+    new Date().toISOString().split('T')[0];
+
+  const cleanSuffix = app.applicationNo.replace(/[^0-9]/g, '').slice(-4) ||
+    String(Math.floor(1000 + Math.random() * 9000));
+
+  return {
+    id: `cert-${app.id}`,
+    certificateNo: `WECHS-CERT-${issueDate.slice(0, 4)}-${cleanSuffix}`,
+    issueDate,
+    applicationNo: app.applicationNo,
+    fileCategoryType: app.fileCategoryType,
+    fileNo,
+    membershipNo: membershipNo || `MS-${fileNo}`,
+    quotaOrSite: (isInst ? app.installmentCategory : app.cashSite) || (isInst ? 'Wapda' : 'Bosan Road'),
+    sizeOrMauza: isInst
+      ? `${plotSize} (${sizeInfo?.title || ''})`
+      : app.cashMozajat || 'Mauza Bosan',
+    dimensionsOrBlock: isInst ? sizeInfo?.typicalDimensions || '' : 'As per Site Plan',
+    buyerName: app.buyerName,
+    buyerFatherOrHusband: app.buyerFatherOrHusband || '',
+    buyerCnic: app.buyerCnic || '',
+    buyerPhone: app.buyerPhone || '',
+    buyerAddress: app.buyerAddress || '',
+    buyerPhotoUrl: app.buyerPhotoUrl,
+    buyerNomineeName: app.buyerNomineeName || '',
+    buyerNomineeRelation: app.buyerNomineeRelation || 'Wife',
+    buyerNomineeCnic: app.buyerNomineeCnic,
+    sellerName: app.sellerName,
+    transferDate: app.applicationDate || issueDate,
+    authorizedBy: 'Transfer Manager / Secretary, W.E.C.H.S. Multan Phase III',
+    remarks: `Automatically issued upon completion of Transfer Deed #${app.applicationNo}. Certified that ${app.buyerName} is the lawful registered allottee of File ${fileNo} in W.E.C.H.S. Multan Phase III records.`,
+    createdAt: app.managerFinalizedAt || new Date().toISOString(),
+    createdBy: app.managerFinalizedBy || 'System Auto-Issued',
+  };
+};
+
+export const syncCompletedTransferRecord = (app: TransferApplication): {
+  installmentFiles: InstallmentFile[];
+  cashFiles: CashFile[];
+  certificates: FileCertificateRecord[];
+  matchedFileId: string;
+  certificate: FileCertificateRecord;
+  createdNewFile: boolean;
+} => {
+  const now = new Date().toISOString();
+  const isInst = app.fileCategoryType === 'Installment';
+  const fileNoQuery = (isInst ? app.installmentFileNo : app.cashFileNo) || app.applicationNo;
+  const cleanFileNo = fileNoQuery.trim().toLowerCase();
+
+  let instFiles = getInstallmentFiles();
+  let cshFiles = getCashFiles();
+  let certs = getFileCertificates();
+
+  let resolvedFileId = app.matchedFileId || '';
+  let membershipNoForCert = '';
+  let createdNewFile = false;
+
+  const transferRecord = buildTransferRecordFromApp(app);
+  const newOwner = buildOwnerFromBuyer(app);
+
+  if (isInst) {
+    const existingIdx = instFiles.findIndex(
+      (f) =>
+        (resolvedFileId && f.id === resolvedFileId) ||
+        f.fileNo.trim().toLowerCase() === cleanFileNo
+    );
+
+    if (existingIdx >= 0) {
+      const target = instFiles[existingIdx];
+      resolvedFileId = target.id;
+      membershipNoForCert = target.membershipNo;
+
+      const alreadyRecorded = (target.transferHistory || []).some(
+        (tr) =>
+          tr.id === transferRecord.id ||
+          tr.remarks?.includes(app.applicationNo) ||
+          (app.transferFeeVoucherNo && tr.affidavitNo === app.transferFeeVoucherNo)
+      );
+
+      if (!alreadyRecorded) {
+        const updated: InstallmentFile = {
+          ...target,
+          currentOwner: newOwner,
+          status: 'Transferred',
+          transferHistory: [transferRecord, ...(target.transferHistory || [])],
+          updatedAt: now,
+        };
+        instFiles = instFiles.map((f, i) => (i === existingIdx ? updated : f));
+        saveInstallmentFiles(instFiles);
+      }
+    } else {
+      // Newly scheduled file — auto-create InstallmentFile in system with transferHistory
+      createdNewFile = true;
+      const plotSize = (app.installmentPlotSize || 'A20') as PlotSize;
+      const newFileId = `inst-trn-${app.id}`;
+      membershipNoForCert = `MS-${fileNoQuery.toUpperCase()}`;
+      const newFile: InstallmentFile = {
+        id: newFileId,
+        fileNo: fileNoQuery,
+        membershipNo: membershipNoForCert,
+        category: app.installmentCategory || 'Wapda',
+        size: plotSize,
+        bookingDate: app.applicationDate || now.split('T')[0],
+        totalPrice: 0,
+        downPayment: 0,
+        installmentCount: 0,
+        installmentFrequency: 'Quarterly',
+        installments: [],
+        currentOwner: newOwner,
+        transferHistory: [transferRecord],
+        status: 'Transferred',
+        notes: `Auto-created in system from Transfer Deed ${app.applicationNo} (${app.counterName}).`,
+        createdAt: now,
+        updatedAt: now,
+      };
+      instFiles = [newFile, ...instFiles];
+      saveInstallmentFiles(instFiles);
+      resolvedFileId = newFileId;
+    }
+  } else {
+    const existingIdx = cshFiles.findIndex(
+      (f) =>
+        (resolvedFileId && f.id === resolvedFileId) ||
+        f.fileNo.trim().toLowerCase() === cleanFileNo
+    );
+
+    if (existingIdx >= 0) {
+      const target = cshFiles[existingIdx];
+      resolvedFileId = target.id;
+      membershipNoForCert = target.receiptNo;
+
+      const alreadyRecorded = (target.transferHistory || []).some(
+        (tr) =>
+          tr.id === transferRecord.id ||
+          tr.remarks?.includes(app.applicationNo) ||
+          (app.transferFeeVoucherNo && tr.affidavitNo === app.transferFeeVoucherNo)
+      );
+
+      if (!alreadyRecorded) {
+        const updated: CashFile = {
+          ...target,
+          currentOwner: newOwner,
+          status: 'Transferred',
+          transferHistory: [transferRecord, ...(target.transferHistory || [])],
+          updatedAt: now,
+        };
+        cshFiles = cshFiles.map((f, i) => (i === existingIdx ? updated : f));
+        saveCashFiles(cshFiles);
+      }
+    } else {
+      // Newly scheduled file — auto-create CashFile in system with transferHistory
+      createdNewFile = true;
+      const newFileId = `cash-trn-${app.id}`;
+      membershipNoForCert = app.transferFeeVoucherNo || fileNoQuery.toUpperCase();
+      const newFile: CashFile = {
+        id: newFileId,
+        fileNo: fileNoQuery,
+        site: app.cashSite || 'Bosan Road',
+        mozajat: app.cashMozajat || 'Mauza Bosan',
+        sizeDescription: 'Cash Road File',
+        marlas: 10,
+        bookingDate: app.applicationDate || now.split('T')[0],
+        totalCashPrice: 0,
+        tokenOrBayanaPaid: 0,
+        remainingCashPayable: 0,
+        paymentMethod: 'Bank Pay Order',
+        receiptNo: membershipNoForCert,
+        currentOwner: newOwner,
+        transferHistory: [transferRecord],
+        registryIntiqalStatus: 'Registered / Intiqal Complete',
+        possessionStatus: 'Open File',
+        status: 'Transferred',
+        notes: `Auto-created in system from Transfer Deed ${app.applicationNo} (${app.counterName}).`,
+        createdAt: now,
+        updatedAt: now,
+      };
+      cshFiles = [newFile, ...cshFiles];
+      saveCashFiles(cshFiles);
+      resolvedFileId = newFileId;
+    }
+  }
+
+  // Ensure an automatic File Certificate exists for this completed transfer & file
+  let existingCert = certs.find(
+    (c) =>
+      c.applicationNo === app.applicationNo ||
+      (c.fileNo.trim().toLowerCase() === cleanFileNo &&
+        c.buyerCnic.trim().toLowerCase() === (app.buyerCnic || '').trim().toLowerCase())
+  );
+
+  if (!existingCert) {
+    existingCert = createAutoCertificateFromApp(app, membershipNoForCert);
+    certs = [existingCert, ...certs];
+    saveFileCertificates(certs);
+  }
+
+  return {
+    installmentFiles: instFiles,
+    cashFiles: cshFiles,
+    certificates: certs,
+    matchedFileId: resolvedFileId,
+    certificate: existingCert,
+    createdNewFile,
+  };
+};
+
+export const syncAllCompletedTransfers = (): {
+  installmentFiles: InstallmentFile[];
+  cashFiles: CashFile[];
+  transferApplications: TransferApplication[];
+  certificates: FileCertificateRecord[];
+} => {
+  const apps = getTransferApplications();
+  let changedApps = false;
+
+  const updatedApps = apps.map((app) => {
+    if (app.status !== 'Completed') return app;
+    const res = syncCompletedTransferRecord(app);
+    if (res.matchedFileId && app.matchedFileId !== res.matchedFileId) {
+      changedApps = true;
+      return { ...app, matchedFileId: res.matchedFileId };
+    }
+    return app;
+  });
+
+  if (changedApps) {
+    saveTransferApplications(updatedApps);
+  }
+
+  return {
+    installmentFiles: getInstallmentFiles(),
+    cashFiles: getCashFiles(),
+    transferApplications: updatedApps,
+    certificates: getFileCertificates(),
+  };
+};
+
 

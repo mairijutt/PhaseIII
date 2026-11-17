@@ -6,33 +6,34 @@ import {
   Plus, 
   Eye, 
   CheckCircle2, 
-  ArrowLeftRight, 
   Trash2, 
   FileText,
   DollarSign,
-  Building
+  Building,
+  Award
 } from 'lucide-react';
-import { CashFile, CashFileSite } from '../types';
-import { formatPKR } from '../services/storageService';
+import { CashFile, FileCertificateRecord } from '../types';
 
 interface CashFilesListProps {
   files: CashFile[];
+  fileCertificates?: FileCertificateRecord[];
   initialSite?: string;
   onSelectFile: (file: CashFile) => void;
   onNewFile: () => void;
   onRecordCashPayment: (file: CashFile) => void;
-  onTransferFile: (file: CashFile) => void;
   onDeleteFile: (fileId: string) => void;
+  onOpenCertificate?: (fileNo: string) => void;
 }
 
 export const CashFilesList: React.FC<CashFilesListProps> = ({
   files,
+  fileCertificates = [],
   initialSite = 'ALL',
   onSelectFile,
   onNewFile,
   onRecordCashPayment,
-  onTransferFile,
   onDeleteFile,
+  onOpenCertificate,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSite, setSelectedSite] = useState<string>(initialSite);
@@ -65,9 +66,6 @@ export const CashFilesList: React.FC<CashFilesListProps> = ({
 
     return matchesSearch && matchesSite && matchesStatus;
   });
-
-  const fixedTransferFee = 10000;
-  const totalTransferFees = filteredFiles.length * fixedTransferFee;
 
   return (
     <div className="space-y-5">
@@ -150,14 +148,6 @@ export const CashFilesList: React.FC<CashFilesListProps> = ({
         <div>
           Showing <strong>{filteredFiles.length}</strong> cash files
         </div>
-        <div className="flex items-center gap-4">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200 font-medium">
-            Transfer Fee Policy: <strong className="font-bold text-emerald-900">Rs. 10,000 Fixed Cost</strong>
-          </span>
-          <span className="text-slate-500">
-            Total Transfer Revenue: <strong className="text-slate-900 font-bold">{formatPKR(totalTransferFees)}</strong>
-          </span>
-        </div>
       </div>
 
       {/* Cash Files Table */}
@@ -187,14 +177,16 @@ export const CashFilesList: React.FC<CashFilesListProps> = ({
                   <th className="py-3 px-4">Mozajat (Mauza) / Khasra</th>
                   <th className="py-3 px-4">Plot / Land Area</th>
                   <th className="py-3 px-4">Buyer Particulars</th>
-                  <th className="py-3 px-4">Transfer Fee</th>
                   <th className="py-3 px-4">Registry / Intiqal</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredFiles.map((file) => {
-                  const isFullyPaid = file.remainingCashPayable === 0;
+                  const matchingCert = fileCertificates.find(
+                    (c) => c.fileNo.trim().toLowerCase() === file.fileNo.trim().toLowerCase()
+                  );
+                  const transferCount = file.transferHistory?.length || 0;
 
                   return (
                     <tr key={file.id} className="hover:bg-slate-50/80 transition">
@@ -241,26 +233,22 @@ export const CashFilesList: React.FC<CashFilesListProps> = ({
                         </div>
                       </td>
 
-                      {/* Transfer Fee Status */}
-                      <td className="py-3.5 px-4">
-                        <div className="font-bold text-slate-900">Rs. 10,000</div>
-                        <div className="text-[10px] text-teal-700 font-semibold">
-                          Fixed Transfer Fee
-                        </div>
-                        <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800">
-                          Transfer Ready
-                        </span>
-                      </td>
-
                       {/* Registry Status */}
                       <td className="py-3.5 px-4">
-                        <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
-                          file.registryIntiqalStatus === 'Registered / Intiqal Complete' || file.registryIntiqalStatus === 'Fard Issued'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-amber-50 text-amber-700 border border-amber-200'
-                        }`}>
-                          {file.registryIntiqalStatus}
-                        </span>
+                        <div className="flex flex-col items-start gap-1">
+                          <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
+                            file.registryIntiqalStatus === 'Registered / Intiqal Complete' || file.registryIntiqalStatus === 'Fard Issued'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-amber-50 text-amber-700 border border-amber-200'
+                          }`}>
+                            {file.registryIntiqalStatus}
+                          </span>
+                          {transferCount > 0 && (
+                            <span className="text-[10px] font-semibold text-indigo-700">
+                              {transferCount} {transferCount === 1 ? 'Transfer' : 'Transfers'}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Actions */}
@@ -268,11 +256,21 @@ export const CashFilesList: React.FC<CashFilesListProps> = ({
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => onSelectFile(file)}
-                            title="View Cash File Details"
+                            title="View Cash File Details & Transfer History"
                             className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
+                          {matchingCert && onOpenCertificate && (
+                            <button
+                              onClick={() => onOpenCertificate(file.fileNo)}
+                              title={`Open Certificate ${matchingCert.certificateNo}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#ee6c4d] hover:bg-[#e05837] text-white font-bold text-[11px] shadow-2xs transition"
+                            >
+                              <Award className="w-3.5 h-3.5" />
+                              <span>Certificate</span>
+                            </button>
+                          )}
                           {file.remainingCashPayable > 0 && (
                             <button
                               onClick={() => onRecordCashPayment(file)}
@@ -282,13 +280,6 @@ export const CashFilesList: React.FC<CashFilesListProps> = ({
                               <DollarSign className="w-3.5 h-3.5" />
                             </button>
                           )}
-                          <button
-                            onClick={() => onTransferFile(file)}
-                            title="Transfer Ownership"
-                            className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition"
-                          >
-                            <ArrowLeftRight className="w-3.5 h-3.5" />
-                          </button>
                           <button
                             onClick={() => {
                               if (confirm(`Are you sure you want to delete cash file ${file.fileNo}?`)) {

@@ -1,40 +1,39 @@
 import React, { useState } from 'react';
-import { 
-  Layers, 
-  Search, 
-  Filter, 
-  Plus, 
-  Eye, 
-  CreditCard, 
-  ArrowLeftRight, 
-  Trash2, 
-  CheckCircle2, 
-  Clock, 
-  Building2, 
-  Download,
-  AlertCircle
+import {
+  Layers,
+  Search,
+  Plus,
+  Eye,
+  Trash2,
+  CheckCircle2,
+  Award,
 } from 'lucide-react';
-import { InstallmentFile, InstallmentCategory, PlotSize, PLOT_SIZE_CONFIG } from '../types';
-import { formatPKR } from '../services/storageService';
+import {
+  InstallmentFile,
+  InstallmentCategory,
+  PlotSize,
+  PLOT_SIZE_CONFIG,
+  FileCertificateRecord,
+} from '../types';
 
 interface InstallmentFilesListProps {
   files: InstallmentFile[];
+  fileCertificates?: FileCertificateRecord[];
   initialCategory?: InstallmentCategory | 'ALL';
   onSelectFile: (file: InstallmentFile) => void;
   onNewFile: () => void;
-  onPayInstallment: (file: InstallmentFile) => void;
-  onTransferFile: (file: InstallmentFile) => void;
   onDeleteFile: (fileId: string) => void;
+  onOpenCertificate?: (fileNo: string) => void;
 }
 
 export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
   files,
+  fileCertificates = [],
   initialCategory = 'ALL',
   onSelectFile,
   onNewFile,
-  onPayInstallment,
-  onTransferFile,
   onDeleteFile,
+  onOpenCertificate,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<InstallmentCategory | 'ALL'>(initialCategory);
@@ -49,7 +48,6 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
 
   // Filter logic
   const filteredFiles = files.filter((file) => {
-    // Search
     const term = searchTerm.toLowerCase().trim();
     const matchesSearch =
       !term ||
@@ -59,23 +57,12 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
       file.currentOwner.cnic.toLowerCase().includes(term) ||
       file.currentOwner.phone.toLowerCase().includes(term);
 
-    // Category
     const matchesCategory = selectedCategory === 'ALL' || file.category === selectedCategory;
-
-    // Size
     const matchesSize = selectedSize === 'ALL' || file.size === selectedSize;
-
-    // Status
     const matchesStatus = selectedStatus === 'ALL' || file.status === selectedStatus;
 
     return matchesSearch && matchesCategory && matchesSize && matchesStatus;
   });
-
-  // Calculate totals for filtered
-  const totalBookedValue = filteredFiles.reduce((acc, f) => acc + f.totalPrice, 0);
-  const totalPaidValue = filteredFiles.reduce((acc, f) => {
-    return acc + f.installments.reduce((sum, i) => sum + (i.amountPaid || 0), 0);
-  }, 0);
 
   return (
     <div className="space-y-5">
@@ -83,13 +70,14 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-xl font-bold text-slate-900">Installment Files Management</h2>
+            <h2 className="text-xl font-bold text-slate-900">Installment Category Files</h2>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
               {filteredFiles.length} of {files.length} Files
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Categorized by Quota: <strong>Wapda, Mapco, Govt, General Public</strong> | Sizes: <strong>A20 (1 Kanal), B10 (10 Marla), C7 (7 Marla), D5 (5 Marla)</strong>
+            Quota Sub-Categories: <strong>Wapda, Mapco, Govt, General Public</strong> | Sizes:{' '}
+            <strong>A20 (1 Kanal), B10 (10 Marla), C7 (7 Marla), D5 (5 Marla)</strong>
           </p>
         </div>
 
@@ -98,7 +86,7 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition"
         >
           <Plus className="w-4 h-4" />
-          Create New Installment File
+          Add Installment Category File
         </button>
       </div>
 
@@ -125,7 +113,7 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
             >
               <option value="ALL">All Statuses</option>
               <option value="Active">Active</option>
-              <option value="Complete">Complete (100% Paid)</option>
+              <option value="Complete">Complete</option>
               <option value="Transferred">Transferred</option>
               <option value="Blocked">Blocked</option>
             </select>
@@ -135,7 +123,7 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
         {/* Categories Pills (Wapda, Mapco, Govt, General Public) */}
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
-            Category:
+            Quota:
           </span>
           {(['ALL', 'Wapda', 'Mapco', 'Govt', 'General Public'] as const).map((cat) => (
             <button
@@ -176,12 +164,7 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
       {/* Quick Summary Strip */}
       <div className="flex flex-wrap items-center justify-between text-xs px-2 text-slate-600">
         <div>
-          Showing <strong>{filteredFiles.length}</strong> registered installment files
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[11px]">
-            Fixed Transfer Fee: Rs. 10,000
-          </span>
+          Showing <strong>{filteredFiles.length}</strong> registered files in Installment category
         </div>
       </div>
 
@@ -190,16 +173,16 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
         {filteredFiles.length === 0 ? (
           <div className="p-12 text-center space-y-3">
             <Layers className="w-12 h-12 text-slate-300 mx-auto" />
-            <h3 className="text-sm font-bold text-slate-700">No installment files found</h3>
+            <h3 className="text-sm font-bold text-slate-700">No files found in Installment category</h3>
             <p className="text-xs text-slate-400 max-w-sm mx-auto">
-              No files matched your search or category filters. Try resetting the filters or create a new file.
+              No files matched your search or category filters. Try resetting the filters or add a new file.
             </p>
             <button
               onClick={onNewFile}
               className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold shadow-sm hover:bg-emerald-500"
             >
               <Plus className="w-4 h-4" />
-              Create First File
+              Add First File
             </button>
           </div>
         ) : (
@@ -208,10 +191,9 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
               <thead>
                 <tr className="bg-slate-50 text-slate-500 border-b border-slate-200 font-semibold uppercase tracking-wider">
                   <th className="py-3 px-4">File / Reg No</th>
-                  <th className="py-3 px-4">Category</th>
+                  <th className="py-3 px-4">Quota</th>
                   <th className="py-3 px-4">Plot Size</th>
-                  <th className="py-3 px-4">Allottee / CNIC</th>
-                  <th className="py-3 px-4">Transfer Fee</th>
+                  <th className="py-3 px-4">Current Owner / CNIC</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
@@ -219,30 +201,39 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
               <tbody className="divide-y divide-slate-100">
                 {filteredFiles.map((file) => {
                   const sizeInfo = PLOT_SIZE_CONFIG[file.size];
+                  const matchingCert = fileCertificates.find(
+                    (c) => c.fileNo.trim().toLowerCase() === file.fileNo.trim().toLowerCase()
+                  );
+                  const transferCount = file.transferHistory?.length || 0;
 
                   return (
                     <tr key={file.id} className="hover:bg-slate-50/80 transition">
                       {/* File No */}
                       <td className="py-3.5 px-4">
-                        <div className="font-mono font-bold text-slate-900 flex items-center gap-1.5">
-                          <span className="text-emerald-700">{file.fileNo}</span>
-                        </div>
+                        <button
+                          onClick={() => onSelectFile(file)}
+                          className="font-mono font-bold text-emerald-700 hover:underline text-left"
+                        >
+                          {file.fileNo}
+                        </button>
                         <div className="text-[10px] text-slate-400 font-mono">
                           {file.membershipNo || 'No MS No'}
                         </div>
                       </td>
 
-                      {/* Category */}
+                      {/* Quota */}
                       <td className="py-3.5 px-4">
-                        <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                          file.category === 'Wapda'
-                            ? 'bg-blue-100 text-blue-800'
-                            : file.category === 'Mapco'
-                            ? 'bg-amber-100 text-amber-800'
-                            : file.category === 'Govt'
-                            ? 'bg-purple-100 text-purple-800'
-                            : 'bg-emerald-100 text-emerald-800'
-                        }`}>
+                        <span
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                            file.category === 'Wapda'
+                              ? 'bg-blue-100 text-blue-800'
+                              : file.category === 'Mapco'
+                              ? 'bg-amber-100 text-amber-800'
+                              : file.category === 'Govt'
+                              ? 'bg-purple-100 text-purple-800'
+                              : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
                           {file.category}
                         </span>
                       </td>
@@ -263,30 +254,29 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
                         </div>
                       </td>
 
-                      {/* Fixed Transfer Fee */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="font-mono font-black text-slate-900 block text-xs">
-                          Rs. 10,000
-                        </span>
-                        <span className="text-[10px] text-emerald-700 font-semibold">
-                          Fixed Transfer Fee
-                        </span>
-                      </td>
-
                       {/* Status */}
                       <td className="py-3.5 px-4">
-                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                          file.status === 'Complete'
-                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                            : file.status === 'Transferred'
-                            ? 'bg-indigo-100 text-indigo-800 border border-indigo-200'
-                            : file.status === 'Blocked'
-                            ? 'bg-red-100 text-red-800 border border-red-200'
-                            : 'bg-sky-100 text-sky-800 border border-sky-200'
-                        }`}>
-                          {file.status === 'Complete' && <CheckCircle2 className="w-3 h-3" />}
-                          {file.status}
-                        </span>
+                        <div className="flex flex-col items-start gap-1">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                              file.status === 'Complete'
+                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                : file.status === 'Transferred'
+                                ? 'bg-indigo-100 text-indigo-800 border border-indigo-200'
+                                : file.status === 'Blocked'
+                                ? 'bg-red-100 text-red-800 border border-red-200'
+                                : 'bg-sky-100 text-sky-800 border border-sky-200'
+                            }`}
+                          >
+                            {file.status === 'Complete' && <CheckCircle2 className="w-3 h-3" />}
+                            {file.status}
+                          </span>
+                          {transferCount > 0 && (
+                            <span className="text-[10px] font-semibold text-indigo-700">
+                              {transferCount} {transferCount === 1 ? 'Transfer' : 'Transfers'}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Action buttons */}
@@ -294,25 +284,21 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => onSelectFile(file)}
-                            title="View File Details & Ledger"
+                            title="View File Details & Complete Transfer History"
                             className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
-                          <button
-                            onClick={() => onPayInstallment(file)}
-                            title="Receive Installment Payment"
-                            className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition"
-                          >
-                            <CreditCard className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => onTransferFile(file)}
-                            title="Transfer Ownership"
-                            className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition"
-                          >
-                            <ArrowLeftRight className="w-3.5 h-3.5" />
-                          </button>
+                          {matchingCert && onOpenCertificate && (
+                            <button
+                              onClick={() => onOpenCertificate(file.fileNo)}
+                              title={`Open Certificate ${matchingCert.certificateNo}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#ee6c4d] hover:bg-[#e05837] text-white font-bold text-[11px] shadow-2xs transition"
+                            >
+                              <Award className="w-3.5 h-3.5" />
+                              <span>Certificate</span>
+                            </button>
+                          )}
                           <button
                             onClick={() => {
                               if (confirm(`Are you sure you want to delete file ${file.fileNo}?`)) {
