@@ -2,9 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   Award,
   Printer,
-  Search,
-  CheckCircle2,
-  FileCheck2,
   ArrowLeft
 } from 'lucide-react';
 import { FileCertificateRecord } from '../../types';
@@ -20,8 +17,6 @@ export const NewFileCertificateView: React.FC<NewFileCertificateViewProps> = ({
   initialCertificateId,
   onBack,
 }) => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<'ALL' | 'Installment' | 'Cash'>('ALL');
   const [selectedCertId, setSelectedCertId] = useState<string | null>(
     initialCertificateId || certificates[0]?.id || null
   );
@@ -32,24 +27,10 @@ export const NewFileCertificateView: React.FC<NewFileCertificateViewProps> = ({
     } else if (!selectedCertId && certificates.length > 0) {
       setSelectedCertId(certificates[0].id);
     }
-  }, [initialCertificateId, certificates]);
-
-  const filteredCerts = certificates.filter((cert) => {
-    const matchesCat =
-      categoryFilter === 'ALL' || cert.fileCategoryType === categoryFilter;
-    const term = searchTerm.toLowerCase().trim();
-    const matchesSearch =
-      !term ||
-      cert.certificateNo.toLowerCase().includes(term) ||
-      cert.fileNo.toLowerCase().includes(term) ||
-      cert.buyerName.toLowerCase().includes(term) ||
-      cert.buyerCnic.toLowerCase().includes(term) ||
-      (cert.applicationNo || '').toLowerCase().includes(term);
-    return matchesCat && matchesSearch;
-  });
+  }, [initialCertificateId, certificates, selectedCertId]);
 
   const selectedCert =
-    certificates.find((c) => c.id === selectedCertId) || filteredCerts[0] || null;
+    certificates.find((c) => c.id === selectedCertId) || certificates[0] || null;
 
   const handlePrint = () => {
     window.print();
@@ -96,7 +77,7 @@ export const NewFileCertificateView: React.FC<NewFileCertificateViewProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Back to Files List</span>
+              <span>Back</span>
             </button>
           )}
           {selectedCert && (
@@ -123,102 +104,9 @@ export const NewFileCertificateView: React.FC<NewFileCertificateViewProps> = ({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-          {/* Left: Auto-Generated Certificates List */}
-          <div className="xl:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden print:hidden">
-            <div className="p-4 border-b border-slate-100 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <FileCheck2 className="w-4 h-4 text-[#3d5a80]" />
-                  <h3 className="text-xs font-black uppercase tracking-wider text-[#293241]">
-                    Issued Certificates ({filteredCerts.length})
-                  </h3>
-                </div>
-                <div className="flex items-center gap-1 p-0.5 bg-slate-100 rounded-lg text-[11px]">
-                  {(['ALL', 'Installment', 'Cash'] as const).map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setCategoryFilter(cat)}
-                      className={`px-2.5 py-1 rounded-md font-bold transition ${
-                        categoryFilter === cat
-                          ? 'bg-white text-[#293241] shadow-2xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {cat === 'ALL' ? 'All' : cat}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="relative">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search File #, Cert #, Buyer Name, or CNIC..."
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-hidden focus:ring-2 focus:ring-[#3d5a80]/20"
-                />
-              </div>
-            </div>
-
-            <div className="divide-y divide-slate-100 max-h-[680px] overflow-y-auto">
-              {filteredCerts.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-500">
-                  No certificates match your search.
-                </div>
-              ) : (
-                filteredCerts.map((cert) => {
-                  const isActive = selectedCert?.id === cert.id;
-                  return (
-                    <button
-                      key={cert.id}
-                      type="button"
-                      onClick={() => setSelectedCertId(cert.id)}
-                      className={`w-full text-left p-4 transition flex items-start justify-between gap-3 ${
-                        isActive
-                          ? 'bg-[#e0fbfc]/50'
-                          : 'hover:bg-slate-50/90'
-                      }`}
-                    >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2 text-[11px] font-mono">
-                          <span className="font-black text-[#293241]">
-                            {cert.fileNo}
-                          </span>
-                          <span className="text-slate-400">·</span>
-                          <span className="font-bold text-[#3d5a80]">
-                            {cert.certificateNo}
-                          </span>
-                        </div>
-                        <div className="text-xs font-black text-slate-900 truncate">
-                          {cert.buyerName}
-                        </div>
-                        <div className="text-[11px] text-slate-500 truncate">
-                          {cert.fileCategoryType} • {cert.quotaOrSite} • CNIC:{' '}
-                          <span className="font-mono">{cert.buyerCnic}</span>
-                        </div>
-                      </div>
-                      <div className="text-right shrink-0 space-y-1">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">
-                          <CheckCircle2 className="w-3 h-3" />
-                          Auto-Issued
-                        </span>
-                        <div className="text-[10px] font-mono text-slate-500 tabular-nums">
-                          {cert.issueDate}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          {/* Right: Live Printable Single-Page A4 Official Certificate */}
-          <div className="xl:col-span-7 print:col-span-12">
+        <div className="max-w-4xl mx-auto">
+          {/* Live Printable Single-Page A4 Official Certificate */}
+          <div>
             {selectedCert && (
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 print:p-0 print:border-none print:shadow-none print:rounded-none">
                 <div className="border-4 border-double border-[#293241] p-5 sm:p-7 print:p-6 bg-white text-[#1e293b] space-y-5">
@@ -463,23 +351,20 @@ export const NewFileCertificateView: React.FC<NewFileCertificateViewProps> = ({
                     </p>
                   </div>
 
-                  {/* 4. Official Signatures & Society Seal */}
-                  <div className="grid grid-cols-3 gap-5 pt-8 text-center text-[10px]">
-                    <div className="pt-8 border-t border-slate-400">
-                      <div className="font-bold text-[#293241]">Allottee / Buyer Signature</div>
-                      <div className="text-slate-500 text-[9px]">{selectedCert.buyerName}</div>
+                  {/* 4. Official Stamp & Gen. Secretary Signature */}
+                  <div className="grid grid-cols-2 gap-8 pt-10 text-center text-[10px]">
+                    <div className="flex flex-col items-center justify-end">
+                      <div className="w-24 h-16 border border-dashed border-slate-400 rounded flex items-center justify-center text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                        Official Stamp
+                      </div>
+                      <div className="text-[9px] text-slate-500">W.E.C.H.S. Multan Phase III</div>
                     </div>
                     <div className="flex flex-col items-center justify-end">
-                      <div className="w-20 h-14 border border-dashed border-slate-400 rounded flex items-center justify-center text-[9px] text-slate-400 uppercase tracking-wider mb-1">
-                        Official Seal
-                      </div>
-                      <div className="text-[9px] text-slate-500">WECHS Multan Phase III</div>
-                    </div>
-                    <div className="pt-8 border-t border-slate-400">
-                      <div className="font-black text-[#293241] uppercase">Authorized Signatory</div>
-                      <div className="text-slate-600 text-[9px]">
-                        {selectedCert.authorizedBy ||
-                          'Transfer Manager / Secretary, W.E.C.H.S. Multan Phase III'}
+                      <div className="w-56 pt-2 border-t border-slate-400">
+                        <div className="font-black text-[#293241] uppercase">Gen. Secretary Signature</div>
+                        <div className="text-slate-600 text-[9px]">
+                          W.E.C.H.S. Multan Phase III
+                        </div>
                       </div>
                     </div>
                   </div>

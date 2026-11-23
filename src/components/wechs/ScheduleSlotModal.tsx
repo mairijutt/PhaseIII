@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, Calendar, Clock, MessageSquare, UserCheck, Phone, Check, ShieldCheck, Building2 } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { X, MessageSquare, UserCheck, Check, ShieldCheck, CheckCircle2, FileSearch } from 'lucide-react';
 import {
   TransferSlotAppointment,
   UserSession,
@@ -17,6 +17,8 @@ interface ScheduleSlotModalProps {
   onClose: () => void;
   currentUser: UserSession;
   onAppointmentBooked: (appointment: TransferSlotAppointment) => void;
+  editingAppointment?: TransferSlotAppointment | null;
+  onAppointmentUpdated?: (appointment: TransferSlotAppointment) => void;
 }
 
 const DEFAULT_TIME_SLOTS = [
@@ -35,6 +37,8 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
   onClose,
   currentUser,
   onAppointmentBooked,
+  editingAppointment = null,
+  onAppointmentUpdated,
 }) => {
   // Account allocation:
   // If transfer_officer: default to his own account
@@ -44,15 +48,17 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
       ? currentUser.accountId
       : 'account1';
 
+  const isEditMode = Boolean(editingAppointment);
+  const canEditSchedule = Boolean(
+    editingAppointment &&
+      (currentUser.role === 'admin' || currentUser.role === 'super_admin') &&
+      editingAppointment.status === 'Scheduled' &&
+      !editingAppointment.transferApplicationId
+  );
+
   const [selectedAccountId, setSelectedAccountId] = useState<string>(defaultAccount);
   const [slotDate, setSlotDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [slotTime, setSlotTime] = useState<string>('10:15 AM');
-
-  // ONLY need buyer and seller name and phone number
-  const [buyerName, setBuyerName] = useState<string>('');
-  const [buyerPhone, setBuyerPhone] = useState<string>('');
-  const [sellerName, setSellerName] = useState<string>('');
-  const [sellerPhone, setSellerPhone] = useState<string>('');
 
   // File particulars selected at scheduling (officer can change while starting transfer)
   const [fileCategoryHint, setFileCategoryHint] = useState<'Installment' | 'Cash'>('Installment');
@@ -61,23 +67,106 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
   const [cashSiteHint, setCashSiteHint] = useState<string>('Bosan Road');
   const [cashMozajatHint, setCashMozajatHint] = useState<string>('Mauza Bosan');
   const [fileNoHint, setFileNoHint] = useState<string>('');
+
+  // Seller and Buyer name and phone number
+  const [sellerName, setSellerName] = useState<string>('');
+  const [sellerPhone, setSellerPhone] = useState<string>('');
+  const [buyerName, setBuyerName] = useState<string>('');
+  const [buyerPhone, setBuyerPhone] = useState<string>('');
+
+  const [resendSmsOnUpdate, setResendSmsOnUpdate] = useState<boolean>(false);
   const [installmentFiles, setInstallmentFiles] = useState<InstallmentFile[]>([]);
   const [cashFiles, setCashFiles] = useState<CashFile[]>([]);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const [isSendingSMS, setIsSendingSMS] = useState<boolean>(false);
 
   useEffect(() => {
-    if (isOpen) {
-      setInstallmentFiles(getInstallmentFiles());
-      setCashFiles(getCashFiles());
-    }
-  }, [isOpen]);
+    if (!isOpen) return;
+    setInstallmentFiles(getInstallmentFiles());
+    setCashFiles(getCashFiles());
+    setFormError(null);
 
-  useEffect(() => {
-    if (currentUser.role === 'transfer_officer' && currentUser.accountId) {
-      setSelectedAccountId(currentUser.accountId);
+    if (editingAppointment) {
+      setSelectedAccountId(editingAppointment.accountId || 'account1');
+      setSlotDate(editingAppointment.slotDate || new Date().toISOString().split('T')[0]);
+      setSlotTime(editingAppointment.slotTime || '10:15 AM');
+      setBuyerName(editingAppointment.buyerName || '');
+      setBuyerPhone(editingAppointment.buyerPhone || '');
+      setSellerName(editingAppointment.sellerName || '');
+      setSellerPhone(editingAppointment.sellerPhone || '');
+      setFileCategoryHint(editingAppointment.fileCategoryHint || 'Installment');
+      setInstallmentCategoryHint(editingAppointment.installmentCategoryHint || 'Wapda');
+      setInstallmentPlotSizeHint(editingAppointment.installmentPlotSizeHint || 'A20');
+      setCashSiteHint(editingAppointment.cashSiteHint || 'Bosan Road');
+      setCashMozajatHint(editingAppointment.cashMozajatHint || 'Mauza Bosan');
+      setFileNoHint(editingAppointment.fileNoHint || '');
+      setResendSmsOnUpdate(false);
+    } else {
+      setSelectedAccountId(
+        currentUser.role === 'transfer_officer' && currentUser.accountId
+          ? currentUser.accountId
+          : 'account1'
+      );
+      setSlotDate(new Date().toISOString().split('T')[0]);
+      setSlotTime('10:15 AM');
+      setBuyerName('');
+      setBuyerPhone('');
+      setSellerName('');
+      setSellerPhone('');
+      setFileCategoryHint('Installment');
+      setInstallmentCategoryHint('Wapda');
+      setInstallmentPlotSizeHint('A20');
+      setCashSiteHint('Bosan Road');
+      setCashMozajatHint('Mauza Bosan');
+      setFileNoHint('');
+      setResendSmsOnUpdate(false);
     }
-  }, [currentUser]);
+  }, [isOpen, editingAppointment, currentUser]);
+
+  // Match file across BOTH Installment and Cash files in system
+  const matchedSystemFile = useMemo(() => {
+    const clean = fileNoHint.trim().toLowerCase();
+    if (!clean) return null;
+
+    const instMatch = installmentFiles.find((f) => f.fileNo.trim().toLowerCase() === clean);
+    if (instMatch) {
+      return { type: 'Installment' as const, file: instMatch };
+    }
+
+    const cashMatch = cashFiles.find((f) => f.fileNo.trim().toLowerCase() === clean);
+    if (cashMatch) {
+      return { type: 'Cash' as const, file: cashMatch };
+    }
+
+    return null;
+  }, [fileNoHint, installmentFiles, cashFiles]);
+
+  const handleFileNoChange = (rawVal: string) => {
+    setFileNoHint(rawVal);
+    setFormError(null);
+    const clean = rawVal.trim().toLowerCase();
+    if (!clean) return;
+
+    const instMatch = installmentFiles.find((f) => f.fileNo.trim().toLowerCase() === clean);
+    if (instMatch) {
+      setFileCategoryHint('Installment');
+      setInstallmentCategoryHint(instMatch.category);
+      setInstallmentPlotSizeHint(instMatch.size);
+      setSellerName(instMatch.currentOwner.fullName || '');
+      setSellerPhone(instMatch.currentOwner.phone || '');
+      return;
+    }
+
+    const cashMatch = cashFiles.find((f) => f.fileNo.trim().toLowerCase() === clean);
+    if (cashMatch) {
+      setFileCategoryHint('Cash');
+      setCashSiteHint(cashMatch.site);
+      setCashMozajatHint(cashMatch.mozajat || 'Mauza Bosan');
+      setSellerName(cashMatch.currentOwner.fullName || '');
+      setSellerPhone(cashMatch.currentOwner.phone || '');
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -85,14 +174,58 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
 
-    if (!buyerName.trim() || !buyerPhone.trim() || !sellerName.trim() || !sellerPhone.trim()) {
-      alert('Please fill in Buyer Name, Buyer Phone, Seller Name, and Seller Phone.');
+    if (!fileNoHint.trim()) {
+      setFormError('Please enter the File No. so it is locked for the Transfer Officer.');
       return;
     }
 
-    if (!fileNoHint.trim()) {
-      alert('Please enter the File No. so it is locked for the Transfer Officer.');
+    if (!sellerName.trim() || !sellerPhone.trim() || !buyerName.trim() || !buyerPhone.trim()) {
+      setFormError('Please fill in Seller Name, Seller Phone, Buyer Name, and Buyer Phone.');
+      return;
+    }
+
+    if (isEditMode && editingAppointment) {
+      if (!canEditSchedule) {
+        setFormError('Only Admin can edit a schedule before the transfer has started.');
+        return;
+      }
+
+      const updatedAppointment: TransferSlotAppointment = {
+        ...editingAppointment,
+        slotDate,
+        slotTime,
+        accountId: selectedOfficer.id,
+        accountName: `${selectedOfficer.accountNumber} (${selectedOfficer.counterName})`,
+        officerName: selectedOfficer.officerName,
+        buyerName: buyerName.trim(),
+        buyerPhone: buyerPhone.trim(),
+        sellerName: sellerName.trim(),
+        sellerPhone: sellerPhone.trim(),
+        fileCategoryHint,
+        installmentCategoryHint: fileCategoryHint === 'Installment' ? installmentCategoryHint : undefined,
+        installmentPlotSizeHint: fileCategoryHint === 'Installment' ? installmentPlotSizeHint : undefined,
+        cashSiteHint: fileCategoryHint === 'Cash' ? cashSiteHint : undefined,
+        cashMozajatHint: fileCategoryHint === 'Cash' ? cashMozajatHint : undefined,
+        fileNoHint: fileNoHint.trim() || undefined,
+        smsNotificationSent: resendSmsOnUpdate ? true : editingAppointment.smsNotificationSent,
+        smsSentAt: resendSmsOnUpdate ? new Date().toISOString() : editingAppointment.smsSentAt,
+        updatedAt: new Date().toISOString(),
+      };
+
+      if (resendSmsOnUpdate) {
+        setIsSendingSMS(true);
+        try {
+          await sendTransferSlotSMS(updatedAppointment);
+        } catch (err) {
+          console.error('SMS send simulated log:', err);
+        }
+        setIsSendingSMS(false);
+      }
+
+      onAppointmentUpdated?.(updatedAppointment);
+      onClose();
       return;
     }
 
@@ -153,16 +286,18 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
               />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-base font-black text-white">
-                  Schedule Transfer Slot
+                  {isEditMode ? 'Edit Transfer Schedule' : 'Schedule Transfer Slot'}
                 </h3>
                 <span className="px-2 py-0.5 rounded text-[10px] font-black bg-[#ee6c4d] text-white shadow-2xs">
-                  WECHS Phase III
+                  {isEditMode && editingAppointment ? editingAppointment.tokenNumber : 'WECHS Phase III'}
                 </span>
               </div>
               <p className="text-xs text-[#98c1d9]">
-                Book appointment &amp; auto-dispatch confirmation SMS to Buyer and Seller
+                {isEditMode
+                  ? 'Admin edit allowed before transfer starts at the counter'
+                  : 'Book appointment & auto-dispatch confirmation SMS to Buyer and Seller'}
               </p>
             </div>
           </div>
@@ -176,7 +311,13 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto text-xs">
-          {/* Section 1: Counter / Account Allocation */}
+          {formError && (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 font-semibold text-xs">
+              {formError}
+            </div>
+          )}
+
+          {/* Counter / Account Allocation */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
             <div className="flex items-center justify-between">
               <label className="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
@@ -215,58 +356,17 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
                 ))}
               </select>
             )}
-          </div>
 
-          {/* Section 2: Date & Time Slot */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">
-                Appointment Date <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="date"
-                value={slotDate}
-                onChange={(e) => setSlotDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-slate-900 font-medium focus:outline-none focus:border-emerald-500"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">
-                Transfer Time Slot <span className="text-red-500">*</span>
-              </label>
-              <select
-                value={slotTime}
-                onChange={(e) => setSlotTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
-              >
-                {DEFAULT_TIME_SLOTS.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Section 3: Buyer Details (Name & Phone) */}
-          <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80 space-y-3">
-            <h4 className="font-bold text-emerald-950 uppercase tracking-wider text-[11px] flex items-center justify-between">
-              <span>1. Buyer Information</span>
-              <span className="text-[10px] text-emerald-700 font-normal">SMS Recipient 1</span>
-            </h4>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Appointment Date & Time Slot */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Buyer Full Name <span className="text-red-500">*</span>
+                  Appointment Date <span className="text-red-500">*</span>
                 </label>
                 <input
-                  type="text"
-                  value={buyerName}
-                  onChange={(e) => setBuyerName(e.target.value)}
-                  placeholder="e.g. Muhammad Salman Asif"
+                  type="date"
+                  value={slotDate}
+                  onChange={(e) => setSlotDate(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:border-emerald-500"
                   required
                 />
@@ -274,25 +374,176 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Buyer Mobile Number <span className="text-red-500">*</span>
+                  Transfer Time Slot <span className="text-red-500">*</span>
                 </label>
-                <input
-                  type="text"
-                  value={buyerPhone}
-                  onChange={(e) => setBuyerPhone(e.target.value)}
-                  placeholder="0300-1234567"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
-                  required
-                />
+                <select
+                  value={slotTime}
+                  onChange={(e) => setSlotTime(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
+                >
+                  {DEFAULT_TIME_SLOTS.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
           </div>
 
-          {/* Section 4: Seller Details (Name & Phone) */}
+          {/* 1. File Category (2nd section right after Counter selection; File No. comes first) */}
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                <FileSearch className="w-4 h-4 text-indigo-600" />
+                <span>1. File Category</span>
+              </h4>
+              <span className="text-[10px] text-amber-700 font-semibold">Locked for Officer on Transfer Form</span>
+            </div>
+
+            {/* File No. FIRST — auto-fills File Category, Sub-Category, Size/Mozajat & Seller Info */}
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="block font-semibold text-slate-700">
+                  File No. <span className="text-red-500">*</span>
+                </label>
+                {matchedSystemFile ? (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
+                    <CheckCircle2 className="w-3 h-3" />
+                    Found in System ({matchedSystemFile.type}) — Auto-filled
+                  </span>
+                ) : fileNoHint.trim() ? (
+                  <span className="text-[10px] font-semibold text-slate-500">
+                    Not in system yet — fill particulars below
+                  </span>
+                ) : (
+                  <span className="text-[10px] text-slate-500">
+                    Type or pick File No. to auto-fill file &amp; seller details
+                  </span>
+                )}
+              </div>
+              <input
+                type="text"
+                list="schedule-file-suggestions"
+                value={fileNoHint}
+                required
+                onChange={(e) => handleFileNoChange(e.target.value)}
+                placeholder="e.g. WPD-A20-0104 or CF-BOS-0081"
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
+              />
+              <datalist id="schedule-file-suggestions">
+                {installmentFiles.map((f) => (
+                  <option key={f.id} value={f.fileNo}>
+                    {f.fileNo} — Installment ({f.category} • {f.size}) • {f.currentOwner.fullName}
+                  </option>
+                ))}
+                {cashFiles.map((f) => (
+                  <option key={f.id} value={f.fileNo}>
+                    {f.fileNo} — Cash ({f.site} • {f.mozajat}) • {f.currentOwner.fullName}
+                  </option>
+                ))}
+              </datalist>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  File Category <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={fileCategoryHint}
+                  onChange={(e) => {
+                    const val = e.target.value as 'Installment' | 'Cash';
+                    setFileCategoryHint(val);
+                  }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
+                >
+                  <option value="Installment">Installment File</option>
+                  <option value="Cash">Cash File</option>
+                </select>
+              </div>
+
+              {fileCategoryHint === 'Installment' ? (
+                <>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Sub-Category Quota <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={installmentCategoryHint}
+                      onChange={(e) => setInstallmentCategoryHint(e.target.value as InstallmentCategory)}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
+                    >
+                      <option value="Wapda">Wapda</option>
+                      <option value="Mapco">Mapco</option>
+                      <option value="Govt">Govt</option>
+                      <option value="General Public">General Public</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Plot Size <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={installmentPlotSizeHint}
+                      onChange={(e) => setInstallmentPlotSizeHint(e.target.value as PlotSize)}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
+                    >
+                      <option value="A20">A20 — 1 Kanal (20 Marla)</option>
+                      <option value="B10">B10 — 10 Marla</option>
+                      <option value="C7">C7 — 7 Marla</option>
+                      <option value="D5">D5 — 5 Marla</option>
+                    </select>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Road Site (Sub-Category) <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={cashSiteHint}
+                      onChange={(e) => {
+                        const site = e.target.value;
+                        setCashSiteHint(site);
+                        if (site.includes('Khanewal')) setCashMozajatHint('Mauza Durana Langana');
+                        else if (site.includes('Mattital')) setCashMozajatHint('Mauza Mattital');
+                        else setCashMozajatHint('Mauza Bosan');
+                      }}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
+                    >
+                      <option value="Khanewal Road">Khanewal Road</option>
+                      <option value="Mattital Road">Mattital Road</option>
+                      <option value="Bosan Road">Bosan Road</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Mozajat (Revenue Mauza) <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={cashMozajatHint}
+                      onChange={(e) => setCashMozajatHint(e.target.value)}
+                      placeholder="e.g. Mauza Bosan"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* 2. Seller Information */}
           <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200/80 space-y-3">
             <h4 className="font-bold text-amber-950 uppercase tracking-wider text-[11px] flex items-center justify-between">
               <span>2. Seller Information</span>
-              <span className="text-[10px] text-amber-700 font-normal">SMS Recipient 2</span>
+              <span className="text-[10px] text-amber-700 font-normal">
+                {matchedSystemFile ? 'Auto-filled from File Owner • SMS Recipient 1' : 'SMS Recipient 1'}
+              </span>
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -326,157 +577,62 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
             </div>
           </div>
 
-          {/* File Category, Sub-Category, Size & File No Selection */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="font-bold text-slate-800 uppercase tracking-wider text-[11px]">
-                3. File Category, Sub-Category, Size &amp; File No.
-              </h4>
-              <span className="text-[10px] text-amber-700 font-semibold">Locked for Officer on Transfer Form</span>
-            </div>
+          {/* 3. Buyer Information */}
+          <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80 space-y-3">
+            <h4 className="font-bold text-emerald-950 uppercase tracking-wider text-[11px] flex items-center justify-between">
+              <span>3. Buyer Information</span>
+              <span className="text-[10px] text-emerald-700 font-normal">SMS Recipient 2</span>
+            </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  File Category <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={fileCategoryHint}
-                  onChange={(e) => {
-                    const val = e.target.value as 'Installment' | 'Cash';
-                    setFileCategoryHint(val);
-                    setFileNoHint('');
-                  }}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
-                >
-                  <option value="Installment">Installment File</option>
-                  <option value="Cash">Cash File</option>
-                </select>
-              </div>
-
-              {fileCategoryHint === 'Installment' ? (
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Sub-Category Quota <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={installmentCategoryHint}
-                    onChange={(e) => setInstallmentCategoryHint(e.target.value as InstallmentCategory)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
-                  >
-                    <option value="Wapda">Wapda</option>
-                    <option value="Mapco">Mapco</option>
-                    <option value="Govt">Govt</option>
-                    <option value="General Public">General Public</option>
-                  </select>
-                </div>
-              ) : (
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Road Site (Sub-Category) <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={cashSiteHint}
-                    onChange={(e) => {
-                      const site = e.target.value;
-                      setCashSiteHint(site);
-                      if (site.includes('Khanewal')) setCashMozajatHint('Mauza Durana Langana');
-                      else if (site.includes('Mattital')) setCashMozajatHint('Mauza Mattital');
-                      else setCashMozajatHint('Mauza Bosan');
-                    }}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
-                  >
-                    <option value="Khanewal Road">Khanewal Road</option>
-                    <option value="Mattital Road">Mattital Road</option>
-                    <option value="Bosan Road">Bosan Road</option>
-                  </select>
-                </div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {fileCategoryHint === 'Installment' ? (
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Plot Size <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={installmentPlotSizeHint}
-                    onChange={(e) => setInstallmentPlotSizeHint(e.target.value as PlotSize)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
-                  >
-                    <option value="A20">A20 — 1 Kanal (20 Marla)</option>
-                    <option value="B10">B10 — 10 Marla</option>
-                    <option value="C7">C7 — 7 Marla</option>
-                    <option value="D5">D5 — 5 Marla</option>
-                  </select>
-                </div>
-              ) : (
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Mozajat (Revenue Mauza) <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={cashMozajatHint}
-                    onChange={(e) => setCashMozajatHint(e.target.value)}
-                    placeholder="e.g. Mauza Bosan"
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  File No. <span className="text-red-500">*</span>
+                  Buyer Full Name <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
-                  list="schedule-file-suggestions"
-                  value={fileNoHint}
+                  value={buyerName}
+                  onChange={(e) => setBuyerName(e.target.value)}
+                  placeholder="e.g. Muhammad Salman Asif"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:border-emerald-500"
                   required
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setFileNoHint(val);
-                    if (fileCategoryHint === 'Installment') {
-                      const match = installmentFiles.find((f) => f.fileNo.toLowerCase() === val.trim().toLowerCase());
-                      if (match) {
-                        setInstallmentCategoryHint(match.category);
-                        setInstallmentPlotSizeHint(match.size);
-                      }
-                    } else {
-                      const match = cashFiles.find((f) => f.fileNo.toLowerCase() === val.trim().toLowerCase());
-                      if (match) {
-                        setCashSiteHint(match.site);
-                        setCashMozajatHint(match.mozajat);
-                      }
-                    }
-                  }}
-                  placeholder={fileCategoryHint === 'Installment' ? 'e.g. WPD-A20-0104' : 'e.g. CF-BOS-0081'}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-800"
                 />
-                <datalist id="schedule-file-suggestions">
-                  {fileCategoryHint === 'Installment'
-                    ? installmentFiles.map((f) => (
-                        <option key={f.id} value={f.fileNo}>
-                          {f.fileNo} — {f.category} ({f.size})
-                        </option>
-                      ))
-                    : cashFiles.map((f) => (
-                        <option key={f.id} value={f.fileNo}>
-                          {f.fileNo} — {f.site} ({f.sizeDescription})
-                        </option>
-                      ))}
-                </datalist>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Buyer Mobile Number <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={buyerPhone}
+                  onChange={(e) => setBuyerPhone(e.target.value)}
+                  placeholder="0300-1234567"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
+                  required
+                />
               </div>
             </div>
           </div>
 
-          {/* Live SMS Preview */}
+          {/* Live SMS Preview / Optional Update SMS */}
           <div className="p-3.5 rounded-xl bg-slate-900 text-slate-200 space-y-2">
-            <div className="flex items-center gap-2 text-emerald-400 font-bold text-[11px]">
-              <MessageSquare className="w-3.5 h-3.5" />
-              <span>Automated SMS Dispatch Preview (Both Numbers)</span>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2 text-emerald-400 font-bold text-[11px]">
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span>Automated SMS Dispatch Preview (Both Numbers)</span>
+              </div>
+              {isEditMode && (
+                <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-200 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={resendSmsOnUpdate}
+                    onChange={(e) => setResendSmsOnUpdate(e.target.checked)}
+                    className="rounded border-slate-600 text-[#ee6c4d] focus:ring-[#ee6c4d]"
+                  />
+                  <span>Re-send updated SMS</span>
+                </label>
+              )}
             </div>
             <p className="text-[11px] text-slate-300 font-mono leading-relaxed bg-slate-950 p-2.5 rounded-lg border border-slate-800">
               "WECHS Multan Phase III: Dear [Party], Your plot transfer appointment is CONFIRMED on {slotDate} at {slotTime} at {selectedOfficer.accountNumber} ({selectedOfficer.counterName}). Please bring original CNIC, Photos &amp; Documents. UAN: 061-6512345."
@@ -498,7 +654,11 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
               className="px-5 py-2.5 rounded-xl bg-[#ee6c4d] hover:bg-[#e05837] text-white font-black shadow-md shadow-[#ee6c4d]/30 transition flex items-center gap-2"
             >
               <Check className="w-4 h-4 text-white" />
-              {isSendingSMS ? 'Dispatching SMS...' : 'Confirm Slot & Send SMS'}
+              {isSendingSMS
+                ? 'Dispatching SMS...'
+                : isEditMode
+                ? 'Save Schedule Changes'
+                : 'Confirm Slot & Send SMS'}
             </button>
           </div>
         </form>

@@ -289,11 +289,16 @@ export const InstallmentFilesList: React.FC<InstallmentFilesListProps> = ({
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
-                          {matchingCert && onOpenCertificate && (
+                          {onOpenCertificate && (
                             <button
+                              type="button"
                               onClick={() => onOpenCertificate(file.fileNo)}
-                              title={`Open Certificate ${matchingCert.certificateNo}`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#ee6c4d] hover:bg-[#e05837] text-white font-bold text-[11px] shadow-2xs transition"
+                              title={
+                                matchingCert
+                                  ? `Open Certificate ${matchingCert.certificateNo}`
+                                  : `View Certificate for ${file.fileNo}`
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#ee6c4d] hover:bg-[#e05837] text-white font-bold text-[11px] shadow-2xs transition whitespace-nowrap"
                             >
                               <Award className="w-3.5 h-3.5" />
                               <span>Certificate</span>

@@ -497,7 +497,7 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
               />
             </div>
 
-            {/* Seller Documents: ID card & Fixed Transfer Fee Voucher */}
+            {/* Seller Documents: ID card & Transfer Fee Voucher */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <div className="p-3 rounded-lg bg-white border border-slate-200 space-y-1">
                 <span className="font-bold text-slate-800 block text-[11px]">ID Card (CNIC) Copy</span>
@@ -508,10 +508,10 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
               </div>
 
               <div className="p-3 rounded-lg bg-[#e0fbfc] border border-[#98c1d9] space-y-1">
-                <span className="font-bold text-[#293241] block text-[11px]">Transfer Fee Voucher (Fixed Cost)</span>
+                <span className="font-bold text-[#293241] block text-[11px]">Transfer Fee Voucher</span>
                 <div className="flex justify-between items-center text-[10px]">
                   <span className="font-mono font-bold text-[#3d5a80]">{transferFeeVoucherNo}</span>
-                  <span className="font-black text-[#293241]">Rs. 10,000 (Paid)</span>
+                  <span className="font-black text-[#293241]">Verified</span>
                 </div>
                 <div className="text-[10px] text-[#3d5a80] font-semibold">✓ Paid at HBL WECHS Branch</div>
               </div>

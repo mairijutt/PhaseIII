@@ -12,7 +12,8 @@ import {
   Phone,
   FileCheck2,
   Filter,
-  Send
+  Send,
+  Pencil
 } from 'lucide-react';
 import { TransferSlotAppointment, UserSession, TransferApplication } from '../../types';
 import { OFFICER_ACCOUNTS } from '../../data/initialData';
@@ -20,19 +21,24 @@ import { sendTransferSlotSMS } from '../../services/smsService';
 
 interface TransferSlotsListProps {
   appointments: TransferSlotAppointment[];
+  transferApplications?: TransferApplication[];
   currentUser: UserSession;
   onScheduleNewSlot: () => void;
+  onEditSlot?: (appointment: TransferSlotAppointment) => void;
   onStartTransferApplication: (appointment: TransferSlotAppointment) => void;
   onViewApplication: (appId: string) => void;
 }
 
 export const TransferSlotsList: React.FC<TransferSlotsListProps> = ({
   appointments,
+  transferApplications = [],
   currentUser,
   onScheduleNewSlot,
+  onEditSlot,
   onStartTransferApplication,
   onViewApplication,
 }) => {
+  const isAdminUser = currentUser.role === 'admin' || currentUser.role === 'super_admin';
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedAccountFilter, setSelectedAccountFilter] = useState<string>('ALL');
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('ALL');
@@ -320,35 +326,65 @@ export const TransferSlotsList: React.FC<TransferSlotsListProps> = ({
                     </td>
 
                     <td className="py-3.5 px-4 text-right">
-                      {apt.status === 'Pending Manager' && apt.transferApplicationId ? (
-                        <button
-                          onClick={() => onViewApplication(apt.transferApplicationId!)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold text-xs transition"
-                          title="View Saved Transfer Deed"
-                        >
-                          <FileCheck2 className="w-3.5 h-3.5 text-[#3d5a80]" />
-                          <span>View File</span>
-                        </button>
-                      ) : apt.status === 'Completed' && apt.transferApplicationId ? (
-                        <button
-                          onClick={() => onViewApplication(apt.transferApplicationId!)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs transition"
-                          title="View Saved Transfer Deed"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>View File</span>
-                        </button>
-                      ) : apt.status !== 'Completed' ? (
-                        <button
-                          onClick={() => onStartTransferApplication(apt)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#3d5a80] hover:bg-[#293241] text-white font-bold text-xs shadow-xs transition"
-                        >
-                          <FileCheck2 className="w-3.5 h-3.5 text-[#e0fbfc]" />
-                          <span>Start Transfer</span>
-                        </button>
-                      ) : (
-                        <span className="text-slate-400 text-[11px] font-medium">Transferred</span>
-                      )}
+                      {(() => {
+                        const linkedAppId =
+                          apt.transferApplicationId ||
+                          transferApplications.find((a) => a.appointmentId === apt.id)?.id;
+                        if (apt.status === 'Pending Manager' && linkedAppId) {
+                          return (
+                            <button
+                              onClick={() => onViewApplication(linkedAppId)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold text-xs transition"
+                              title="View Saved Transfer Deed"
+                            >
+                              <FileCheck2 className="w-3.5 h-3.5 text-[#3d5a80]" />
+                              <span>View File</span>
+                            </button>
+                          );
+                        }
+                        if (apt.status === 'Completed' && linkedAppId) {
+                          return (
+                            <button
+                              onClick={() => onViewApplication(linkedAppId)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs transition"
+                              title="View Completed Transfer Deed"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                              <span>View File</span>
+                            </button>
+                          );
+                        }
+                        if (apt.status !== 'Completed') {
+                          const canEditThisSlot =
+                            isAdminUser &&
+                            apt.status === 'Scheduled' &&
+                            !linkedAppId &&
+                            Boolean(onEditSlot);
+                          return (
+                            <div className="inline-flex items-center gap-1.5 justify-end flex-wrap">
+                              {canEditThisSlot && onEditSlot && (
+                                <button
+                                  type="button"
+                                  onClick={() => onEditSlot(apt)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs transition"
+                                  title="Edit Scheduled Slot (Admin Only, Before Transfer Starts)"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                  <span>Edit</span>
+                                </button>
+                              )}
+                              <button
+                                onClick={() => onStartTransferApplication(apt)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#3d5a80] hover:bg-[#293241] text-white font-bold text-xs shadow-xs transition"
+                              >
+                                <FileCheck2 className="w-3.5 h-3.5 text-[#e0fbfc]" />
+                                <span>Start Transfer</span>
+                              </button>
+                            </div>
+                          );
+                        }
+                        return <span className="text-slate-400 text-[11px] font-medium">Transferred</span>;
+                      })()}
                     </td>
                   </tr>
                 ))}

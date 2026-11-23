@@ -12,7 +12,8 @@ import {
   CheckCircle2,
   MapPin,
   ShieldCheck,
-  FileCheck2
+  FileCheck2,
+  Pencil
 } from 'lucide-react';
 import { 
   InstallmentFile, 
@@ -33,6 +34,7 @@ interface DashboardProps {
   currentUser: UserSession;
   smsCount: number;
   onScheduleSlot: () => void;
+  onEditSlot?: (appointment: TransferSlotAppointment) => void;
   onStartTransferApplication: (appointment: TransferSlotAppointment) => void;
   onSelectInstallmentFile: (file: InstallmentFile) => void;
   onSelectCashFile: (file: CashFile) => void;
@@ -52,6 +54,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   currentUser,
   smsCount,
   onScheduleSlot,
+  onEditSlot,
   onStartTransferApplication,
   onSelectInstallmentFile,
   onSelectCashFile,
@@ -62,12 +65,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const isOfficer = currentUser.role === 'transfer_officer';
   const isTransferManager = currentUser.role === 'transfer_manager';
   const canAddFiles = currentUser.role === 'super_admin' || currentUser.role === 'admin';
-  const FIXED_TRANSFER_FEE = 10000;
 
   // Scheduled slots for queue
   const scheduledSlots = appointments.filter((a) => a.status === 'Scheduled');
   const pendingManagerDeeds = transferApplications.filter((a) => a.status !== 'Completed');
   const completedManagerDeeds = transferApplications.filter((a) => a.status === 'Completed');
+  const completedTransfersFeeTotal = completedManagerDeeds.reduce(
+    (sum, app) => sum + (Number(app.transferFeeAmount) || 0),
+    0
+  );
 
   // Quota breakdown counts (for Admin / Super Admin)
   const categoryCounts: Record<InstallmentCategory, number> = {
@@ -264,7 +270,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 {scheduledSlots.length} Pending
               </div>
               <div className="mt-1 text-xs text-slate-500 flex items-center justify-between">
-                <span>Rs. 10,000 Fixed Fee • {transferApplications.length} Deeds Ex</span>
+                <span>{transferApplications.length} Deeds Submitted</span>
                 <span className="text-[#ee6c4d] font-bold group-hover:translate-x-0.5 transition flex items-center gap-0.5">
                   View Queue <ArrowRight className="w-3 h-3" />
                 </span>
@@ -335,10 +341,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
             <div className="mt-3">
               <div className="text-2xl font-black text-[#293241] tracking-tight">
-                Rs. {(transferApplications.length * FIXED_TRANSFER_FEE).toLocaleString()}
+                Rs. {completedTransfersFeeTotal.toLocaleString()}
               </div>
               <p className="mt-1 text-xs text-[#3d5a80] font-semibold truncate">
-                Rs. 10,000 Fixed Fee • {transferApplications.length} Deeds Executed
+                Based on {completedManagerDeeds.length} Completed {completedManagerDeeds.length === 1 ? 'Transfer' : 'Transfers'}
               </p>
             </div>
           </div>
@@ -435,9 +441,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
                     <button
                       onClick={() => onNavigateToSavedDeeds && onNavigateToSavedDeeds(app.id)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#ee6c4d] hover:bg-[#e05837] text-white font-bold text-[11px] shadow-2xs transition shrink-0"
+                      className={`px-3.5 py-1.5 rounded-lg text-white font-bold text-[11px] shadow-2xs transition shrink-0 ${
+                        isDone
+                          ? 'bg-emerald-600 hover:bg-emerald-700'
+                          : 'bg-[#ee6c4d] hover:bg-[#e05837]'
+                      }`}
                     >
-                      Open Form
+                      {isDone ? 'View' : 'Open Form'}
                     </button>
                   </div>
                 );
@@ -669,12 +679,29 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         </div>
                       </div>
 
-                      <button
-                        onClick={() => onStartTransferApplication(apt)}
-                        className="px-3 py-1.5 rounded-lg bg-[#3d5a80] hover:bg-[#293241] text-white font-bold text-[11px] shadow-2xs transition shrink-0"
-                      >
-                        Start
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {canAddFiles &&
+                          onEditSlot &&
+                          apt.status === 'Scheduled' &&
+                          !apt.transferApplicationId &&
+                          !transferApplications.some((a) => a.appointmentId === apt.id) && (
+                            <button
+                              type="button"
+                              onClick={() => onEditSlot(apt)}
+                              className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[11px] transition inline-flex items-center gap-1"
+                              title="Edit Schedule (Before Transfer Starts)"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              <span>Edit</span>
+                            </button>
+                          )}
+                        <button
+                          onClick={() => onStartTransferApplication(apt)}
+                          className="px-3 py-1.5 rounded-lg bg-[#3d5a80] hover:bg-[#293241] text-white font-bold text-[11px] shadow-2xs transition shrink-0"
+                        >
+                          Start
+                        </button>
+                      </div>
                     </div>
                   ))
                 )}

@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { ArrowLeftRight, Search, FileText, CheckCircle2, Building2 } from 'lucide-react';
-import { InstallmentFile, CashFile, FileTransferRecord } from '../types';
+import { InstallmentFile, CashFile, FileTransferRecord, TransferApplication } from '../types';
 import { formatPKR } from '../services/storageService';
 
 interface TransfersListProps {
   installmentFiles: InstallmentFile[];
   cashFiles: CashFile[];
+  transferApplications?: TransferApplication[];
   onSelectInstallmentFile: (file: InstallmentFile) => void;
   onSelectCashFile: (file: CashFile) => void;
+  onViewTransferApp?: (app: TransferApplication) => void;
 }
 
 interface TransferItem {
@@ -20,8 +22,10 @@ interface TransferItem {
 export const TransfersList: React.FC<TransfersListProps> = ({
   installmentFiles,
   cashFiles,
+  transferApplications = [],
   onSelectInstallmentFile,
   onSelectCashFile,
+  onViewTransferApp,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -155,6 +159,16 @@ export const TransfersList: React.FC<TransfersListProps> = ({
                     <td className="py-3.5 px-4 text-right">
                       <button
                         onClick={() => {
+                          const matchedApp = transferApplications.find(
+                            (app) =>
+                              app.applicationNo === record.transferNo ||
+                              record.id === `trn-${app.id}` ||
+                              record.id === `tr-${app.id}`
+                          );
+                          if (matchedApp && onViewTransferApp) {
+                            onViewTransferApp(matchedApp);
+                            return;
+                          }
                           if (fileType === 'Installment') {
                             onSelectInstallmentFile(sourceFile as InstallmentFile);
                           } else {

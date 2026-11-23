@@ -1,16 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
-  Building2, 
   ArrowLeft, 
   Save, 
   Layers, 
   Banknote, 
-  UserCheck, 
   ShieldCheck, 
-  Check, 
   CheckCircle2, 
-  HelpCircle,
-  FileText
+  FileText,
+  Upload,
+  Eye,
+  Trash2,
+  X,
+  Plus,
+  FolderOpen
 } from 'lucide-react';
 import { 
   InstallmentFile, 
@@ -19,7 +21,8 @@ import {
   PlotSize, 
   CashFileSite, 
   PLOT_SIZE_CONFIG,
-  UserSession
+  UserSession,
+  ScannedDocument
 } from '../../types';
 
 interface AddFileViewProps {
@@ -67,8 +70,15 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
   const [nomineeName, setNomineeName] = useState('');
   const [nomineeRelation, setNomineeRelation] = useState('Son');
 
-  // Fixed Transfer Cost: Rs. 10,000 (as instructed: no file price or installment calculation)
-  const FIXED_TRANSFER_FEE = 10000;
+  // Step 4: Scanned Copy of the Document(s)
+  const [scannedDocs, setScannedDocs] = useState<ScannedDocument[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<{
+    name: string;
+    mimeType: string;
+    dataUrl: string;
+  } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Auto-generate suggested file and membership numbers
   useEffect(() => {
@@ -99,6 +109,73 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
       setCashMozajat('Mauza Bosan');
     }
   }, [cashSite]);
+
+  const handleFilesSelected = (filesList: FileList | null) => {
+    if (!filesList || filesList.length === 0) return;
+
+    const validFiles: File[] = [];
+    for (let i = 0; i < filesList.length; i++) {
+      const f = filesList[i];
+      if (f.size > 8 * 1024 * 1024) {
+        alert(`"${f.name}" exceeds the 8MB per-file size limit.`);
+        continue;
+      }
+      validFiles.push(f);
+    }
+
+    if (validFiles.length === 0) return;
+
+    Promise.all(
+      validFiles.map(
+        (file) =>
+          new Promise<ScannedDocument | null>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+              const dataUrl = ev.target?.result as string;
+              if (!dataUrl) {
+                resolve(null);
+                return;
+              }
+              resolve({
+                id: `file-scan-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                name: file.name,
+                label: file.name.replace(/\.[^/.]+$/, ''),
+                mimeType: file.type || 'application/octet-stream',
+                sizeBytes: file.size,
+                dataUrl,
+                uploadedAt: new Date().toISOString(),
+                uploadedBy: currentUser.name,
+              });
+            };
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(file);
+          })
+      )
+    ).then((results) => {
+      const added = results.filter((d): d is ScannedDocument => Boolean(d));
+      if (added.length > 0) {
+        setScannedDocs((prev) => [...prev, ...added]);
+      }
+    });
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleUpdateDocLabel = (docId: string, newLabel: string) => {
+    setScannedDocs((prev) => prev.map((d) => (d.id === docId ? { ...d, label: newLabel } : d)));
+  };
+
+  const handleRemoveDoc = (docId: string) => {
+    setScannedDocs((prev) => prev.filter((d) => d.id !== docId));
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,6 +213,7 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
         },
         installments: [],
         transferHistory: [],
+        scannedDocuments: scannedDocs.length > 0 ? scannedDocs : undefined,
         notes: 'Registered via WECHS Phase III Add File Module',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -173,6 +251,7 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
           nomineeRelation: nomineeRelation,
         },
         transferHistory: [],
+        scannedDocuments: scannedDocs.length > 0 ? scannedDocs : undefined,
         notes: 'Registered via WECHS Phase III Add File Module',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -184,6 +263,41 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
 
   return (
     <div className="space-y-6 pb-12 max-w-5xl mx-auto">
+      {previewDoc && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
+            <div className="px-5 py-3.5 bg-[#293241] text-white flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="w-4 h-4 text-[#98c1d9] shrink-0" />
+                <span className="font-bold text-xs truncate">{previewDoc.name}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewDoc(null)}
+                className="p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-auto bg-slate-100 p-4 flex items-center justify-center">
+              {previewDoc.mimeType === 'application/pdf' ||
+              previewDoc.name.toLowerCase().endsWith('.pdf') ? (
+                <iframe
+                  src={previewDoc.dataUrl}
+                  title={previewDoc.name}
+                  className="w-full h-[72vh] rounded-lg border border-slate-300 bg-white"
+                />
+              ) : (
+                <img
+                  src={previewDoc.dataUrl}
+                  alt={previewDoc.name}
+                  className="max-w-full max-h-[75vh] rounded-lg shadow-md object-contain bg-white"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
       {/* Top Breadcrumb & Return Action */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
         <div className="flex items-center gap-2 text-xs text-slate-500">
@@ -246,15 +360,6 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
             <div className="text-sm font-bold text-white">{currentUser.name}</div>
             <div className="text-[10px] text-[#e0fbfc] font-mono">Role: {currentUser.role}</div>
           </div>
-        </div>
-      </div>
-
-      {/* Fixed Transfer Fee Policy Notice */}
-      <div className="bg-[#e0fbfc] border border-[#98c1d9] rounded-xl p-4 flex items-start gap-3 shadow-xs">
-        <ShieldCheck className="w-5 h-5 text-[#3d5a80] shrink-0 mt-0.5" />
-        <div className="text-xs text-[#293241] leading-relaxed">
-          <strong className="font-bold text-[#3d5a80]">Official Fee Policy: </strong>
-          The society manages property transfers at a <strong>fixed transfer fee of Rs. 10,000</strong> per deed. File purchase prices and installment schedules are maintained separately in official banking scrolls and not required in this registration stage.
         </div>
       </div>
 
@@ -624,6 +729,141 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
               </select>
             </div>
           </div>
+        </div>
+
+        {/* Step 4: Scanned Copy of the Document */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-[#0B256B] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                4
+              </span>
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <FolderOpen className="w-4 h-4 text-[#ee6c4d]" />
+                  <span>Scanned Copy of the Document</span>
+                </h2>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Attach scanned copies of allotment letter, original file form, CNIC, or revenue record (JPG, PNG, WEBP, PDF — Max 8MB each)
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#3d5a80] hover:bg-[#293241] text-white text-xs font-bold shrink-0 transition"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Upload Scanned Copy</span>
+            </button>
+          </div>
+
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragging(false);
+              handleFilesSelected(e.dataTransfer.files);
+            }}
+            onClick={() => fileInputRef.current?.click()}
+            className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition ${
+              isDragging
+                ? 'border-[#ee6c4d] bg-[#ee6c4d]/5'
+                : 'border-[#98c1d9] bg-slate-50/70 hover:bg-[#e0fbfc]/20 hover:border-[#3d5a80]'
+            }`}
+          >
+            <Upload className="w-7 h-7 text-[#3d5a80] mx-auto mb-2" />
+            <div className="text-xs font-bold text-[#293241]">
+              Click to browse or drag &amp; drop scanned file document(s)
+            </div>
+            <p className="text-[11px] text-slate-500 mt-1">
+              Supports single or multiple PDF, JPG, JPEG, PNG, WEBP files
+            </p>
+          </div>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept="application/pdf,image/jpeg,image/jpg,image/png,image/webp"
+            onChange={(e) => handleFilesSelected(e.target.files)}
+            className="hidden"
+          />
+
+          {scannedDocs.length > 0 && (
+            <div className="space-y-2.5 pt-1">
+              <div className="text-xs font-bold text-[#293241]">
+                Attached Scanned Document(s) ({scannedDocs.length})
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {scannedDocs.map((doc) => {
+                  const isPdf =
+                    doc.mimeType === 'application/pdf' || doc.name.toLowerCase().endsWith('.pdf');
+                  return (
+                    <div
+                      key={doc.id}
+                      className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center gap-3"
+                    >
+                      <div className="w-12 h-14 rounded-lg bg-white border border-slate-300 overflow-hidden shrink-0 flex items-center justify-center">
+                        {isPdf ? (
+                          <FileText className="w-6 h-6 text-[#ee6c4d]" />
+                        ) : (
+                          <img
+                            src={doc.dataUrl}
+                            alt={doc.label}
+                            className="w-full h-full object-cover"
+                          />
+                        )}
+                      </div>
+
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <input
+                          type="text"
+                          value={doc.label}
+                          onChange={(e) => handleUpdateDocLabel(doc.id, e.target.value)}
+                          placeholder="Document title (e.g. Allotment Letter)"
+                          className="w-full px-2 py-1 text-xs font-bold text-[#293241] bg-white border border-slate-300 rounded focus:outline-hidden focus:ring-2 focus:ring-[#3d5a80]/20"
+                        />
+                        <div className="text-[10px] text-slate-500 truncate font-mono">
+                          {doc.name} • {formatFileSize(doc.sizeBytes)}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreviewDoc({
+                              name: doc.label || doc.name,
+                              mimeType: doc.mimeType,
+                              dataUrl: doc.dataUrl,
+                            })
+                          }
+                          className="p-1.5 rounded-lg bg-[#e0fbfc] text-[#3d5a80] hover:bg-[#98c1d9]/40 transition"
+                          title="Preview Document"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveDoc(doc.id)}
+                          className="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition"
+                          title="Remove Document"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Bottom Submission Bar */}

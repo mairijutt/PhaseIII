@@ -111,6 +111,7 @@ export interface InstallmentFile {
   currentOwner: OwnerDetails;
   transferHistory: FileTransferRecord[];
   status: FileStatus;
+  scannedDocuments?: ScannedDocument[];
   notes?: string;
   createdAt: string;
   updatedAt: string;
@@ -140,6 +141,7 @@ export interface CashFile {
   registryIntiqalStatus: 'Pending' | 'In Process' | 'Registered / Intiqal Complete' | 'Fard Issued';
   possessionStatus: 'Open File' | 'Demarcated' | 'Possession Handed Over';
   status: FileStatus;
+  scannedDocuments?: ScannedDocument[];
   notes?: string;
   createdAt: string;
   updatedAt: string;

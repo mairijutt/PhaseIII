@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { X, Search, ShieldCheck, CheckCircle2, AlertTriangle, QrCode, ArrowRight } from 'lucide-react';
 import { InstallmentFile, CashFile } from '../types';
-import { formatPKR } from '../services/storageService';
 
 interface QuickVerifyModalProps {
   isOpen: boolean;
@@ -206,8 +205,8 @@ export const QuickVerifyModal: React.FC<QuickVerifyModalProps> = ({
                       <span className="font-mono font-semibold text-slate-700">{f.currentOwner.cnic}</span>
                     </div>
                     <div>
-                      <span className="text-slate-400">Paid:</span>{' '}
-                      <strong className="text-teal-700">{formatPKR(f.tokenOrBayanaPaid)}</strong> of {formatPKR(f.totalCashPrice)}
+                      <span className="text-slate-400">Land Area:</span>{' '}
+                      <strong className="text-teal-700">{f.sizeDescription}</strong>
                     </div>
                     <div>
                       <span className="text-slate-400">Registry:</span>{' '}

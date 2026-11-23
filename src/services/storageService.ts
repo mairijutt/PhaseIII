@@ -5,9 +5,15 @@ import {
   FileTransferRecord,
   OwnerDetails,
   PLOT_SIZE_CONFIG,
-  PlotSize
+  PlotSize,
+  SMSLog,
+  AuditLog,
+  SystemUser,
 } from '../types';
 import { INITIAL_INSTALLMENT_FILES, INITIAL_CASH_FILES } from '../data/initialData';
+import { getSMSLogs, saveSMSLogs, getSMSConfig, saveSMSConfig, SMSGatewayConfig } from './smsService';
+import { getAuditLogs, saveAuditLogs, INITIAL_AUDIT_LOGS } from './auditService';
+import { getSystemUsers, saveSystemUsers } from './authService';
 
 const STORAGE_KEYS = {
   INSTALLMENT_FILES: 'pakestate_installment_files_v1',
@@ -61,6 +67,10 @@ export const saveCashFiles = (files: CashFile[]): void => {
 export const resetToInitialData = (): { installmentFiles: InstallmentFile[]; cashFiles: CashFile[] } => {
   saveInstallmentFiles(INITIAL_INSTALLMENT_FILES);
   saveCashFiles(INITIAL_CASH_FILES);
+  saveAppointments(INITIAL_APPOINTMENTS);
+  saveTransferApplications(INITIAL_TRANSFER_APPLICATIONS);
+  saveSMSLogs([]);
+  saveAuditLogs(INITIAL_AUDIT_LOGS);
   try {
     localStorage.removeItem(WECHS_KEYS.FILE_CERTIFICATES);
   } catch {
@@ -719,6 +729,116 @@ export const syncCompletedTransferRecord = (app: TransferApplication): {
   };
 };
 
+const deriveCertDigits = (fileNo: string): string => {
+  const digits = fileNo.replace(/[^0-9]/g, '');
+  if (digits.length >= 4) return digits.slice(-4);
+  let hash = 0;
+  for (let i = 0; i < fileNo.length; i++) {
+    hash = (hash * 31 + fileNo.charCodeAt(i)) % 9000;
+  }
+  return String(1000 + hash);
+};
+
+export const createAutoCertificateForInstallmentFile = (
+  file: InstallmentFile
+): FileCertificateRecord => {
+  const sizeInfo = PLOT_SIZE_CONFIG[file.size];
+  const latestTransfer = file.transferHistory?.[0];
+  const issueDate = latestTransfer?.transferDate || file.bookingDate || new Date().toISOString().split('T')[0];
+
+  return {
+    id: `cert-file-${file.id}`,
+    certificateNo: `WECHS-CERT-${issueDate.slice(0, 4)}-${deriveCertDigits(file.fileNo)}`,
+    issueDate,
+    applicationNo: latestTransfer?.transferNo || file.membershipNo || file.fileNo,
+    fileCategoryType: 'Installment',
+    fileNo: file.fileNo,
+    membershipNo: file.membershipNo || `MS-${file.fileNo}`,
+    quotaOrSite: file.category,
+    sizeOrMauza: `${file.size} (${sizeInfo?.title || ''})`,
+    dimensionsOrBlock: sizeInfo?.typicalDimensions || 'As per Society Master Plan',
+    buyerName: file.currentOwner.fullName,
+    buyerFatherOrHusband: file.currentOwner.fatherOrHusbandName || '',
+    buyerCnic: file.currentOwner.cnic || '',
+    buyerPhone: file.currentOwner.phone || '',
+    buyerAddress: file.currentOwner.address || '',
+    buyerPhotoUrl: file.currentOwner.photoUrl,
+    buyerNomineeName: file.currentOwner.nomineeName || '',
+    buyerNomineeRelation: file.currentOwner.nomineeRelation || 'Wife',
+    buyerNomineeCnic: file.currentOwner.nomineeCnic,
+    sellerName: latestTransfer?.previousOwner?.fullName || 'Original Society Allotment',
+    transferDate: issueDate,
+    authorizedBy: 'Gen. Secretary, W.E.C.H.S. Multan Phase III',
+    remarks: `Certified that ${file.currentOwner.fullName} is the lawful registered allottee of Installment File ${file.fileNo} (${file.category} • ${file.size}) in W.E.C.H.S. Multan Phase III records.`,
+    createdAt: file.updatedAt || file.createdAt || new Date().toISOString(),
+    createdBy: 'System Auto-Issued',
+  };
+};
+
+export const createAutoCertificateForCashFile = (
+  file: CashFile
+): FileCertificateRecord => {
+  const latestTransfer = file.transferHistory?.[0];
+  const issueDate = latestTransfer?.transferDate || file.bookingDate || new Date().toISOString().split('T')[0];
+
+  return {
+    id: `cert-file-${file.id}`,
+    certificateNo: `WECHS-CERT-${issueDate.slice(0, 4)}-${deriveCertDigits(file.fileNo)}`,
+    issueDate,
+    applicationNo: latestTransfer?.transferNo || file.receiptNo || file.fileNo,
+    fileCategoryType: 'Cash',
+    fileNo: file.fileNo,
+    membershipNo: file.receiptNo || file.fileNo,
+    quotaOrSite: file.site,
+    sizeOrMauza: `${file.sizeDescription}${file.mozajat ? ` • ${file.mozajat}` : ''}`,
+    dimensionsOrBlock: file.khasraNo ? `Khasra ${file.khasraNo}` : file.dimensions || 'As per Site Plan',
+    buyerName: file.currentOwner.fullName,
+    buyerFatherOrHusband: file.currentOwner.fatherOrHusbandName || '',
+    buyerCnic: file.currentOwner.cnic || '',
+    buyerPhone: file.currentOwner.phone || '',
+    buyerAddress: file.currentOwner.address || '',
+    buyerPhotoUrl: file.currentOwner.photoUrl,
+    buyerNomineeName: file.currentOwner.nomineeName || '',
+    buyerNomineeRelation: file.currentOwner.nomineeRelation || 'Wife',
+    buyerNomineeCnic: file.currentOwner.nomineeCnic,
+    sellerName: latestTransfer?.previousOwner?.fullName || 'Original Society Allotment',
+    transferDate: issueDate,
+    authorizedBy: 'Gen. Secretary, W.E.C.H.S. Multan Phase III',
+    remarks: `Certified that ${file.currentOwner.fullName} is the lawful registered allottee of Cash File ${file.fileNo} (${file.site} • ${file.mozajat}) in W.E.C.H.S. Multan Phase III records.`,
+    createdAt: file.updatedAt || file.createdAt || new Date().toISOString(),
+    createdBy: 'System Auto-Issued',
+  };
+};
+
+export const ensureCertificateForFile = (
+  fileNo: string
+): { certificate: FileCertificateRecord | null; certificates: FileCertificateRecord[] } => {
+  const clean = fileNo.trim().toLowerCase();
+  let certs = getFileCertificates();
+  const existing = certs.find((c) => c.fileNo.trim().toLowerCase() === clean);
+  if (existing) {
+    return { certificate: existing, certificates: certs };
+  }
+
+  const instMatch = getInstallmentFiles().find((f) => f.fileNo.trim().toLowerCase() === clean);
+  if (instMatch) {
+    const created = createAutoCertificateForInstallmentFile(instMatch);
+    certs = [created, ...certs];
+    saveFileCertificates(certs);
+    return { certificate: created, certificates: certs };
+  }
+
+  const cashMatch = getCashFiles().find((f) => f.fileNo.trim().toLowerCase() === clean);
+  if (cashMatch) {
+    const created = createAutoCertificateForCashFile(cashMatch);
+    certs = [created, ...certs];
+    saveFileCertificates(certs);
+    return { certificate: created, certificates: certs };
+  }
+
+  return { certificate: null, certificates: certs };
+};
+
 export const syncAllCompletedTransfers = (): {
   installmentFiles: InstallmentFile[];
   cashFiles: CashFile[];
@@ -742,11 +862,247 @@ export const syncAllCompletedTransfers = (): {
     saveTransferApplications(updatedApps);
   }
 
+  const instFiles = getInstallmentFiles();
+  const cshFiles = getCashFiles();
+  let certs = getFileCertificates();
+  let certsChanged = false;
+
+  instFiles.forEach((file) => {
+    const exists = certs.some(
+      (c) => c.fileNo.trim().toLowerCase() === file.fileNo.trim().toLowerCase()
+    );
+    if (!exists) {
+      certs = [...certs, createAutoCertificateForInstallmentFile(file)];
+      certsChanged = true;
+    }
+  });
+
+  cshFiles.forEach((file) => {
+    const exists = certs.some(
+      (c) => c.fileNo.trim().toLowerCase() === file.fileNo.trim().toLowerCase()
+    );
+    if (!exists) {
+      certs = [...certs, createAutoCertificateForCashFile(file)];
+      certsChanged = true;
+    }
+  });
+
+  if (certsChanged) {
+    saveFileCertificates(certs);
+  }
+
   return {
-    installmentFiles: getInstallmentFiles(),
-    cashFiles: getCashFiles(),
+    installmentFiles: instFiles,
+    cashFiles: cshFiles,
     transferApplications: updatedApps,
-    certificates: getFileCertificates(),
+    certificates: certs,
+  };
+};
+
+export interface WechsDatabaseBackup {
+  app: 'WECHS_MULTAN_PHASE_III';
+  version: 1;
+  exportedAt: string;
+  sourceOrigin?: string;
+  data: {
+    installmentFiles: InstallmentFile[];
+    cashFiles: CashFile[];
+    appointments: TransferSlotAppointment[];
+    transferApplications: TransferApplication[];
+    fileCertificates: FileCertificateRecord[];
+    smsLogs: SMSLog[];
+    smsConfig?: SMSGatewayConfig;
+    auditLogs: AuditLog[];
+    systemUsers?: SystemUser[];
+  };
+}
+
+export const createDatabaseBackup = (): WechsDatabaseBackup => {
+  return {
+    app: 'WECHS_MULTAN_PHASE_III',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    sourceOrigin: typeof window !== 'undefined' ? window.location.origin : undefined,
+    data: {
+      installmentFiles: getInstallmentFiles(),
+      cashFiles: getCashFiles(),
+      appointments: getAppointments(),
+      transferApplications: getTransferApplications(),
+      fileCertificates: getFileCertificates(),
+      smsLogs: getSMSLogs(),
+      smsConfig: getSMSConfig(),
+      auditLogs: getAuditLogs(),
+      systemUsers: getSystemUsers(),
+    },
+  };
+};
+
+export const countScannedDocumentsInBackup = (
+  instFiles: InstallmentFile[],
+  cshFiles: CashFile[],
+  apps: TransferApplication[]
+): number => {
+  const fromInst = instFiles.reduce((sum, f) => sum + (f.scannedDocuments?.length || 0), 0);
+  const fromCash = cshFiles.reduce((sum, f) => sum + (f.scannedDocuments?.length || 0), 0);
+  const fromApps = apps.reduce((sum, a) => sum + (a.scannedDocuments?.length || 0), 0);
+  return fromInst + fromCash + fromApps;
+};
+
+export interface ParsedBackupSummary {
+  valid: boolean;
+  error?: string;
+  exportedAt?: string;
+  sourceOrigin?: string;
+  counts?: {
+    installmentFiles: number;
+    cashFiles: number;
+    appointments: number;
+    transferApplications: number;
+    fileCertificates: number;
+    scannedDocuments: number;
+    smsLogs: number;
+    auditLogs: number;
+    systemUsers: number;
+  };
+  normalized?: WechsDatabaseBackup['data'];
+}
+
+export const validateBackupPayload = (rawInput: unknown): ParsedBackupSummary => {
+  if (!rawInput || typeof rawInput !== 'object') {
+    return { valid: false, error: 'Invalid backup file: expected a JSON object.' };
+  }
+
+  const record = rawInput as Record<string, any>;
+  const payload =
+    record.data && typeof record.data === 'object' ? (record.data as Record<string, any>) : record;
+
+  const hasCoreArrays =
+    Array.isArray(payload.installmentFiles) ||
+    Array.isArray(payload.cashFiles) ||
+    Array.isArray(payload.appointments) ||
+    Array.isArray(payload.transferApplications);
+
+  if (!hasCoreArrays) {
+    return {
+      valid: false,
+      error:
+        'Unrecognized JSON format. Please select a backup file exported from WECHS Multan Phase III Settings.',
+    };
+  }
+
+  const installmentFiles: InstallmentFile[] = Array.isArray(payload.installmentFiles)
+    ? payload.installmentFiles
+    : [];
+  const cashFiles: CashFile[] = Array.isArray(payload.cashFiles) ? payload.cashFiles : [];
+  const appointments: TransferSlotAppointment[] = Array.isArray(payload.appointments)
+    ? payload.appointments
+    : [];
+  const transferApplications: TransferApplication[] = Array.isArray(payload.transferApplications)
+    ? payload.transferApplications
+    : [];
+  const fileCertificates: FileCertificateRecord[] = Array.isArray(payload.fileCertificates)
+    ? payload.fileCertificates
+    : [];
+  const smsLogs: SMSLog[] = Array.isArray(payload.smsLogs) ? payload.smsLogs : [];
+  const auditLogs: AuditLog[] = Array.isArray(payload.auditLogs) ? payload.auditLogs : [];
+  const systemUsers: SystemUser[] = Array.isArray(payload.systemUsers) ? payload.systemUsers : [];
+
+  return {
+    valid: true,
+    exportedAt: typeof record.exportedAt === 'string' ? record.exportedAt : undefined,
+    sourceOrigin: typeof record.sourceOrigin === 'string' ? record.sourceOrigin : undefined,
+    counts: {
+      installmentFiles: installmentFiles.length,
+      cashFiles: cashFiles.length,
+      appointments: appointments.length,
+      transferApplications: transferApplications.length,
+      fileCertificates: fileCertificates.length,
+      scannedDocuments: countScannedDocumentsInBackup(
+        installmentFiles,
+        cashFiles,
+        transferApplications
+      ),
+      smsLogs: smsLogs.length,
+      auditLogs: auditLogs.length,
+      systemUsers: systemUsers.length,
+    },
+    normalized: {
+      installmentFiles,
+      cashFiles,
+      appointments,
+      transferApplications,
+      fileCertificates,
+      smsConfig:
+        payload.smsConfig && typeof payload.smsConfig === 'object'
+          ? (payload.smsConfig as SMSGatewayConfig)
+          : undefined,
+      smsLogs,
+      auditLogs,
+      systemUsers: systemUsers.length > 0 ? systemUsers : undefined,
+    },
+  };
+};
+
+export const importDatabaseBackup = (
+  rawInput: unknown,
+  options?: { includeUsers?: boolean }
+): {
+  installmentFiles: InstallmentFile[];
+  cashFiles: CashFile[];
+  appointments: TransferSlotAppointment[];
+  transferApplications: TransferApplication[];
+  certificates: FileCertificateRecord[];
+  smsLogs: SMSLog[];
+  scannedDocumentsCount: number;
+} => {
+  const parsed = validateBackupPayload(rawInput);
+  if (!parsed.valid || !parsed.normalized) {
+    throw new Error(parsed.error || 'Invalid backup file.');
+  }
+
+  const data = parsed.normalized;
+  saveInstallmentFiles(data.installmentFiles);
+  saveCashFiles(data.cashFiles);
+  saveAppointments(data.appointments);
+  saveTransferApplications(data.transferApplications);
+
+  if (data.fileCertificates.length > 0) {
+    saveFileCertificates(data.fileCertificates);
+  } else {
+    try {
+      localStorage.removeItem(WECHS_KEYS.FILE_CERTIFICATES);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  saveSMSLogs(data.smsLogs);
+  if (data.smsConfig) {
+    saveSMSConfig(data.smsConfig);
+  }
+  if (data.auditLogs.length > 0) {
+    saveAuditLogs(data.auditLogs);
+  }
+  if (options?.includeUsers !== false && data.systemUsers && data.systemUsers.length > 0) {
+    saveSystemUsers(data.systemUsers);
+  }
+
+  const synced = syncAllCompletedTransfers();
+  const appointments = getAppointments();
+  const smsLogs = getSMSLogs();
+
+  return {
+    installmentFiles: synced.installmentFiles,
+    cashFiles: synced.cashFiles,
+    appointments,
+    transferApplications: synced.transferApplications,
+    certificates: synced.certificates,
+    smsLogs,
+    scannedDocumentsCount: countScannedDocumentsInBackup(
+      synced.installmentFiles,
+      synced.cashFiles,
+      synced.transferApplications
+    ),
   };
 };
 

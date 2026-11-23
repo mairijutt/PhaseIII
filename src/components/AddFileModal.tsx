@@ -54,9 +54,6 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
   const [nomineeName, setNomineeName] = useState('');
   const [nomineeRelation, setNomineeRelation] = useState('Son');
 
-  // Fixed Transfer Cost: Rs. 10,000 (as instructed: no file price or installment calculation)
-  const FIXED_TRANSFER_FEE = 10000;
-
   useEffect(() => {
     if (isOpen) {
       // Auto-generate suggested file numbers
@@ -125,7 +122,7 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
         },
         transferHistory: [],
         status: 'Active',
-        notes: `Registered under WECHS Phase III (${installmentCategory} - ${installmentSize}). Fixed Transfer Fee: Rs. ${FIXED_TRANSFER_FEE}`,
+        notes: `Registered under WECHS Phase III (${installmentCategory} - ${installmentSize}).`,
         createdAt: now,
         updatedAt: now,
       };
@@ -170,7 +167,7 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
         registryIntiqalStatus: 'Registered / Intiqal Complete',
         possessionStatus: 'Open File',
         status: 'Active',
-        notes: `Cash File at ${cashSite} (${cashMozajat}). Fixed Transfer Fee: Rs. ${FIXED_TRANSFER_FEE}`,
+        notes: `Cash File at ${cashSite} (${cashMozajat}).`,
         createdAt: now,
         updatedAt: now,
       };
@@ -195,7 +192,7 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
                 WECHS Multan Phase III - Add File
               </h2>
               <p className="text-xs text-slate-400">
-                Register a new file into the society database with fixed transfer fee
+                Register a new file into the society database
               </p>
             </div>
           </div>
@@ -215,9 +212,6 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
               <label className="block text-xs font-black uppercase tracking-wider text-slate-900">
                 1. Select File Category
               </label>
-              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
-                Fixed Transfer Fee: Rs. 10,000
-              </span>
             </div>
 
             <select
@@ -494,14 +488,6 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
                 </select>
               </div>
             </div>
-          </div>
-
-          {/* Section 4: Notice of Fixed Transfer Cost */}
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
-            <span className="font-semibold text-slate-800">Transfer Cost Policy:</span>
-            <span className="font-mono font-black text-emerald-800">
-              Fixed Transfer Fee: Rs. {FIXED_TRANSFER_FEE.toLocaleString()}
-            </span>
           </div>
 
           {/* Actions */}

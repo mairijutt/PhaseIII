@@ -57,7 +57,7 @@ export const INITIAL_AUDIT_LOGS: AuditLog[] = [
     action: 'EXECUTE_TRANSFER',
     targetType: 'application',
     targetId: 'app-001',
-    details: 'In-person verification of Seller & Buyer, biometric thumb capture, and Rs. 10,000 fee voucher logged.',
+    details: 'In-person verification of Seller & Buyer, biometric thumb capture, and transfer fee voucher logged.',
     ipAddress: '192.168.10.21 (Counter A)',
     timestamp: new Date(Date.now() - 3600000 * 0.8).toISOString(),
   },

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { 
   Settings as SettingsIcon, 
   Building2, 
@@ -8,23 +8,49 @@ import {
   CheckCircle2, 
   Save, 
   Download, 
+  Upload,
   RefreshCw, 
   Send, 
   Key, 
   Globe, 
   AlertCircle,
   FileCode2,
-  ShieldAlert
+  ShieldAlert,
+  FileJson,
+  Trash2,
+  X
 } from 'lucide-react';
-import { UserSession, InstallmentFile, CashFile } from '../../types';
+import {
+  UserSession,
+  InstallmentFile,
+  CashFile,
+  TransferSlotAppointment,
+  TransferApplication,
+  FileCertificateRecord,
+  SMSLog,
+} from '../../types';
 import { sendSMSNotification, getSMSGatewayConfig, saveSMSGatewayConfig, SMSGatewayConfig } from '../../services/smsService';
 import { downloadLaravelHostingerZip, downloadMySQLDump } from '../../services/laravelGenerator';
+import {
+  createDatabaseBackup,
+  validateBackupPayload,
+  countScannedDocumentsInBackup,
+  ParsedBackupSummary,
+} from '../../services/storageService';
 
 interface SettingsViewProps {
   currentUser: UserSession;
   installmentFiles: InstallmentFile[];
   cashFiles: CashFile[];
+  appointments: TransferSlotAppointment[];
+  transferApplications: TransferApplication[];
+  fileCertificates: FileCertificateRecord[];
+  smsLogs: SMSLog[];
   onResetData: () => void;
+  onImportData: (
+    rawBackup: unknown,
+    options?: { includeUsers?: boolean }
+  ) => { success: boolean; message: string };
   onOpenSMSLogs: () => void;
 }
 
@@ -32,7 +58,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   currentUser,
   installmentFiles,
   cashFiles,
+  appointments,
+  transferApplications,
+  fileCertificates,
+  smsLogs,
   onResetData,
+  onImportData,
   onOpenSMSLogs,
 }) => {
   const [activeTab, setActiveTab] = useState<'society' | 'sms' | 'hostinger' | 'database'>('society');
@@ -53,6 +84,112 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [testSending, setTestSending] = useState(false);
   const [testResult, setTestResult] = useState<string | null>(null);
   const [savedSmsSuccess, setSavedSmsSuccess] = useState(false);
+
+  // Database & Backup state
+  const importFileInputRef = useRef<HTMLInputElement | null>(null);
+  const [includeUsersInImport, setIncludeUsersInImport] = useState(true);
+  const [pendingImportRaw, setPendingImportRaw] = useState<unknown>(null);
+  const [pendingImportFileName, setPendingImportFileName] = useState<string>('');
+  const [pendingImportSummary, setPendingImportSummary] = useState<ParsedBackupSummary | null>(null);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [dbFeedback, setDbFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const totalScannedDocs = countScannedDocumentsInBackup(
+    installmentFiles,
+    cashFiles,
+    transferApplications
+  );
+
+  const handleExportBackup = () => {
+    try {
+      const backup = createDatabaseBackup();
+      const jsonStr = JSON.stringify(backup, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const dateStamp = new Date().toISOString().split('T')[0];
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `wechs_phase3_backup_${dateStamp}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
+
+      const scannedCount = countScannedDocumentsInBackup(
+        backup.data.installmentFiles,
+        backup.data.cashFiles,
+        backup.data.transferApplications
+      );
+
+      setDbFeedback({
+        type: 'success',
+        text: `Backup exported: ${backup.data.installmentFiles.length} Installment Files, ${backup.data.cashFiles.length} Cash Files, ${backup.data.appointments.length} Schedules, ${backup.data.transferApplications.length} Transfer Deeds, ${backup.data.fileCertificates.length} Certificates, and ${scannedCount} Scanned Documents.`,
+      });
+    } catch (err: any) {
+      setDbFeedback({
+        type: 'error',
+        text: err?.message || 'Failed to export backup JSON.',
+      });
+    }
+  };
+
+  const handleSelectBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const parsedJson = JSON.parse(text);
+      const summary = validateBackupPayload(parsedJson);
+      if (!summary.valid) {
+        setPendingImportRaw(null);
+        setPendingImportSummary(null);
+        setPendingImportFileName('');
+        setDbFeedback({
+          type: 'error',
+          text: summary.error || 'Selected JSON file is not a valid WECHS backup.',
+        });
+        return;
+      }
+
+      setDbFeedback(null);
+      setPendingImportRaw(parsedJson);
+      setPendingImportFileName(file.name);
+      setPendingImportSummary(summary);
+    } catch {
+      setPendingImportRaw(null);
+      setPendingImportSummary(null);
+      setPendingImportFileName('');
+      setDbFeedback({
+        type: 'error',
+        text: 'Could not parse the selected file. Please choose a valid .json backup file.',
+      });
+    }
+  };
+
+  const handleConfirmImportBackup = () => {
+    if (!pendingImportRaw) return;
+    const result = onImportData(pendingImportRaw, { includeUsers: includeUsersInImport });
+    setPendingImportRaw(null);
+    setPendingImportSummary(null);
+    setPendingImportFileName('');
+    setDbFeedback({
+      type: result.success ? 'success' : 'error',
+      text: result.message,
+    });
+  };
+
+  const handleConfirmCleanReset = () => {
+    onResetData();
+    setConfirmingReset(false);
+    setPendingImportRaw(null);
+    setPendingImportSummary(null);
+    setDbFeedback({
+      type: 'success',
+      text: 'All modules cleanly reset to default WECHS Multan Phase III records (files, schedules, transfer deeds, certificates, SMS logs, and audit logs).',
+    });
+  };
 
   const handleSaveSociety = (e: React.FormEvent) => {
     e.preventDefault();
@@ -544,15 +681,42 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-6">
           <div className="border-b border-slate-100 pb-3">
             <h3 className="text-base font-extrabold text-slate-900">
-              Data Management &amp; System Restorations
+              Data Management, JSON Backup &amp; Clean Reset
             </h3>
             <p className="text-xs text-slate-500">
-              Manage local database state, backups, and reset to standard WECHS Phase III records
+              Export all records to a single JSON file from your Dev URL and import it on your Live URL, or cleanly reset all modules
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
+          {dbFeedback && (
+            <div
+              className={`p-3.5 rounded-xl border text-xs font-semibold flex items-start justify-between gap-3 ${
+                dbFeedback.type === 'success'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  : 'bg-red-50 border-red-200 text-red-900'
+              }`}
+            >
+              <div className="flex items-start gap-2">
+                {dbFeedback.type === 'success' ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                )}
+                <span>{dbFeedback.text}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDbFeedback(null)}
+                className="text-slate-400 hover:text-slate-700 shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Live Module Counts */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
               <span className="text-[11px] text-slate-500 block font-semibold">Installment Files</span>
               <span className="text-2xl font-black text-slate-900 mt-1 block">
                 {installmentFiles.length}
@@ -560,43 +724,227 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <span className="text-[10px] text-slate-400">A20, B10, C7, D5</span>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
               <span className="text-[11px] text-slate-500 block font-semibold">Cash Files</span>
               <span className="text-2xl font-black text-slate-900 mt-1 block">
                 {cashFiles.length}
               </span>
-              <span className="text-[10px] text-slate-400">Khanewal, Mattital, Bosan</span>
+              <span className="text-[10px] text-slate-400">Roads &amp; Mozajat</span>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
-              <span className="text-[11px] text-slate-500 block font-semibold">Transfer Desks</span>
-              <span className="text-2xl font-black text-emerald-600 mt-1 block">
-                6 Counters
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <span className="text-[11px] text-slate-500 block font-semibold">Schedules</span>
+              <span className="text-2xl font-black text-slate-900 mt-1 block">
+                {appointments.length}
               </span>
-              <span className="text-[10px] text-slate-400">Account 1 to Account 6</span>
+              <span className="text-[10px] text-slate-400">Counter Slots</span>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <span className="text-[11px] text-slate-500 block font-semibold">Transfer Deeds</span>
+              <span className="text-2xl font-black text-slate-900 mt-1 block">
+                {transferApplications.length}
+              </span>
+              <span className="text-[10px] text-slate-400">Manager &amp; Officer</span>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <span className="text-[11px] text-slate-500 block font-semibold">Certificates</span>
+              <span className="text-2xl font-black text-emerald-700 mt-1 block">
+                {fileCertificates.length}
+              </span>
+              <span className="text-[10px] text-slate-400">Issued Certs</span>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center">
+              <span className="text-[11px] text-slate-500 block font-semibold">Scanned Docs</span>
+              <span className="text-2xl font-black text-indigo-700 mt-1 block">
+                {totalScannedDocs}
+              </span>
+              <span className="text-[10px] text-slate-400">{smsLogs.length} SMS Logs</span>
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-            <div className="text-xs text-amber-900">
-              <strong className="block font-bold">Reset Demo Database:</strong>
-              This resets all files, counter appointments, SMS dispatch logs, and deeds to default WECHS Multan Phase III sample records.
+          {/* Export / Import Backup (.json) */}
+          <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <FileJson className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-extrabold text-slate-900">
+                    Sync Data Between URLs (JSON Export / Import)
+                  </h4>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Includes all Installment &amp; Cash files, schedules, transfer deeds, scanned documents, certificates, SMS logs, and audit logs.
+                  </p>
+                </div>
+              </div>
             </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={includeUsersInImport}
+                  onChange={(e) => setIncludeUsersInImport(e.target.checked)}
+                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span>Include user accounts &amp; IP rules on import</span>
+              </label>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleExportBackup}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Export Backup (.json)</span>
+                </button>
+
+                <input
+                  ref={importFileInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={handleSelectBackupFile}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => importFileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-xs transition"
+                >
+                  <Upload className="w-4 h-4" />
+                  <span>Import Backup (.json)</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Inline Import Preview & Confirmation */}
+            {pendingImportSummary?.valid && pendingImportSummary.counts && (
+              <div className="p-4 rounded-xl bg-white border border-indigo-200 shadow-xs space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-extrabold text-indigo-950">
+                      Ready to Restore Backup: <span className="font-mono">{pendingImportFileName}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      {pendingImportSummary.exportedAt
+                        ? `Exported: ${new Date(pendingImportSummary.exportedAt).toLocaleString()}`
+                        : 'Timestamp not recorded'}
+                      {pendingImportSummary.sourceOrigin ? ` • Source: ${pendingImportSummary.sourceOrigin}` : ''}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingImportRaw(null);
+                      setPendingImportSummary(null);
+                      setPendingImportFileName('');
+                    }}
+                    className="text-slate-400 hover:text-slate-700"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-[11px]">
+                  <div className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <span className="text-slate-500 block">Installment</span>
+                    <strong className="text-slate-900">{pendingImportSummary.counts.installmentFiles}</strong>
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <span className="text-slate-500 block">Cash Files</span>
+                    <strong className="text-slate-900">{pendingImportSummary.counts.cashFiles}</strong>
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <span className="text-slate-500 block">Schedules</span>
+                    <strong className="text-slate-900">{pendingImportSummary.counts.appointments}</strong>
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <span className="text-slate-500 block">Transfer Deeds</span>
+                    <strong className="text-slate-900">{pendingImportSummary.counts.transferApplications}</strong>
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <span className="text-slate-500 block">Certificates</span>
+                    <strong className="text-slate-900">{pendingImportSummary.counts.fileCertificates}</strong>
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
+                    <span className="text-slate-500 block">Scanned Docs</span>
+                    <strong className="text-slate-900">{pendingImportSummary.counts.scannedDocuments}</strong>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingImportRaw(null);
+                      setPendingImportSummary(null);
+                      setPendingImportFileName('');
+                    }}
+                    className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmImportBackup}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-xs transition"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Apply &amp; Restore Backup</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
-          <div className="flex justify-end">
-            <button
-              onClick={() => {
-                if (confirm('Are you sure you want to reset all data to default WECHS Phase III records?')) {
-                  onResetData();
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-xs transition"
-            >
-              <RefreshCw className="w-4 h-4" />
-              <span>Reset Database to Default</span>
-            </button>
+          {/* Clean Reset Section */}
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div className="text-xs text-amber-900">
+                <strong className="block font-bold">Clean Reset to Default Records:</strong>
+                Cleanly resets all Installment &amp; Cash files, scheduled counter appointments, transfer deeds, scanned documents, certificates, SMS dispatch logs, and audit logs to default WECHS Multan Phase III records (your active login stays signed in).
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2">
+              {!confirmingReset ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingReset(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-xs transition"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  <span>Reset Database to Default</span>
+                </button>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 bg-white px-3 py-2 rounded-xl border border-red-200">
+                  <span className="text-xs font-bold text-red-700">
+                    Replace all current browser data with defaults?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingReset(false)}
+                    className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmCleanReset}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-xs transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Confirm Clean Reset</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

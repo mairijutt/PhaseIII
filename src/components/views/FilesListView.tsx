@@ -38,13 +38,14 @@ interface FilesListViewProps {
   onAddNewFile?: () => void;
   onNewInstallmentFile?: () => void;
   onNewCashFile?: () => void;
-  onRecordCashPayment: (file: CashFile) => void;
   onPrintTransferApp: (app: TransferApplication) => void;
   onViewTransferApp?: (app: TransferApplication) => void;
   onOpenFileCertificate?: (app: TransferApplication) => void;
   onOpenCertificateByFileNo?: (fileNo: string) => void;
   onDeleteInstallmentFile?: (id: string) => void;
   onDeleteCashFile?: (id: string) => void;
+  activeSubTab?: FilesSubTab;
+  onSubTabChange?: (tab: FilesSubTab) => void;
 }
 
 export type FilesSubTab = 'installment' | 'cash' | 'transfers';
@@ -60,15 +61,21 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
   onAddNewFile,
   onNewInstallmentFile,
   onNewCashFile,
-  onRecordCashPayment,
   onPrintTransferApp,
   onViewTransferApp,
   onOpenFileCertificate,
   onOpenCertificateByFileNo,
   onDeleteInstallmentFile,
   onDeleteCashFile,
+  activeSubTab,
+  onSubTabChange,
 }) => {
-  const [subTab, setSubTab] = useState<FilesSubTab>('installment');
+  const [internalSubTab, setInternalSubTab] = useState<FilesSubTab>(activeSubTab || 'installment');
+  const subTab = activeSubTab ?? internalSubTab;
+  const setSubTab = (tab: FilesSubTab) => {
+    setInternalSubTab(tab);
+    onSubTabChange?.(tab);
+  };
   const canAddFiles = currentUser.role === 'super_admin' || currentUser.role === 'admin';
 
   return (
@@ -192,7 +199,6 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
           fileCertificates={fileCertificates}
           onSelectFile={onSelectCashFile}
           onNewFile={onAddNewFile || onNewCashFile || (() => {})}
-          onRecordCashPayment={onRecordCashPayment}
           onDeleteFile={onDeleteCashFile || (() => {})}
           onOpenCertificate={onOpenCertificateByFileNo}
         />
@@ -287,15 +293,10 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
                                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#ee6c4d] hover:bg-[#e05837] text-white font-bold text-xs shadow-xs transition"
                               >
                                 <Award className="w-3.5 h-3.5" />
-                                <span>File Certificate</span>
+                                <span>Certificate</span>
                               </button>
                             )}
-                            {!(
-                              app.status === 'Completed' &&
-                              (currentUser.role === 'admin' ||
-                                currentUser.role === 'transfer_officer' ||
-                                currentUser.role === 'transfer_manager')
-                            ) && (
+                            {app.status !== 'Completed' && (
                               <button
                                 onClick={() => onPrintTransferApp(app)}
                                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-xs transition"
@@ -318,6 +319,8 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
           <TransfersList
             installmentFiles={installmentFiles}
             cashFiles={cashFiles}
+            transferApplications={transferApplications}
+            onViewTransferApp={onViewTransferApp}
             onSelectInstallmentFile={(file) => {
               onSelectInstallmentFile(file);
               setSubTab('installment');

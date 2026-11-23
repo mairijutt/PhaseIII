@@ -182,7 +182,7 @@ export const QuickFileVerifyView: React.FC<QuickFileVerifyViewProps> = ({
 
                     <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-100">
                       <span className="font-semibold text-slate-700">Quota: {file.category}</span>
-                      <span className="text-emerald-700 font-bold">Transfer Fee: Rs. 10,000</span>
+                      <span className="text-emerald-700 font-bold">Status: {file.status}</span>
                     </div>
                   </div>
                 );
@@ -220,7 +220,7 @@ export const QuickFileVerifyView: React.FC<QuickFileVerifyViewProps> = ({
 
                     <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-100">
                       <span className="truncate">Mauza: {file.mozajat}</span>
-                      <span className="font-bold text-teal-700">Transfer Fee: Rs. 10,000</span>
+                      <span className="font-bold text-teal-700">Status: {file.status}</span>
                     </div>
                   </div>
                 );
@@ -361,15 +361,15 @@ export const QuickFileVerifyView: React.FC<QuickFileVerifyViewProps> = ({
                   </div>
                 </div>
 
-                {/* 3. Transfer Fee & Mutation Clearance */}
+                {/* 3. Title & Mutation Clearance */}
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-                    3. Transfer Fee &amp; Mutation Clearance
+                    3. Title &amp; Mutation Clearance
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-                      <span className="text-[10px] text-emerald-700 uppercase font-bold block">Transfer Fee Rate</span>
-                      <span className="text-xs font-black text-emerald-950">Rs. 10,000 (Fixed Cost)</span>
+                      <span className="text-[10px] text-emerald-700 uppercase font-bold block">File Status</span>
+                      <span className="text-xs font-black text-emerald-950">{selectedMatch.file.status}</span>
                     </div>
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
                       <span className="text-[10px] text-slate-400 uppercase font-semibold block">Transfer Counter</span>

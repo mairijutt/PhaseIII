@@ -397,7 +397,7 @@ export const canAccessTab = (role: UserRole, tab: string): boolean => {
       return true; // Every account views Saved Transfer Deed identically
 
     case 'file-certificate':
-      return role === 'super_admin' || role === 'admin';
+      return true;
 
     case 'files-list':
     case 'add-file':

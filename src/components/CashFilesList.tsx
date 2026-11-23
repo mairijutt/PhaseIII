@@ -5,11 +5,7 @@ import {
   MapPin, 
   Plus, 
   Eye, 
-  CheckCircle2, 
   Trash2, 
-  FileText,
-  DollarSign,
-  Building,
   Award
 } from 'lucide-react';
 import { CashFile, FileCertificateRecord } from '../types';
@@ -20,7 +16,6 @@ interface CashFilesListProps {
   initialSite?: string;
   onSelectFile: (file: CashFile) => void;
   onNewFile: () => void;
-  onRecordCashPayment: (file: CashFile) => void;
   onDeleteFile: (fileId: string) => void;
   onOpenCertificate?: (fileNo: string) => void;
 }
@@ -31,7 +26,6 @@ export const CashFilesList: React.FC<CashFilesListProps> = ({
   initialSite = 'ALL',
   onSelectFile,
   onNewFile,
-  onRecordCashPayment,
   onDeleteFile,
   onOpenCertificate,
 }) => {
@@ -114,8 +108,8 @@ export const CashFilesList: React.FC<CashFilesListProps> = ({
               className="px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-700 focus:outline-none focus:border-teal-500"
             >
               <option value="ALL">All Statuses</option>
-              <option value="Active">Active (Bayana Paid / Balance Pending)</option>
-              <option value="Complete">Complete (100% Cash Paid)</option>
+              <option value="Active">Active</option>
+              <option value="Complete">Complete</option>
               <option value="Transferred">Transferred</option>
             </select>
           </div>
@@ -261,23 +255,19 @@ export const CashFilesList: React.FC<CashFilesListProps> = ({
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
-                          {matchingCert && onOpenCertificate && (
+                          {onOpenCertificate && (
                             <button
+                              type="button"
                               onClick={() => onOpenCertificate(file.fileNo)}
-                              title={`Open Certificate ${matchingCert.certificateNo}`}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#ee6c4d] hover:bg-[#e05837] text-white font-bold text-[11px] shadow-2xs transition"
+                              title={
+                                matchingCert
+                                  ? `Open Certificate ${matchingCert.certificateNo}`
+                                  : `View Certificate for ${file.fileNo}`
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#ee6c4d] hover:bg-[#e05837] text-white font-bold text-[11px] shadow-2xs transition whitespace-nowrap"
                             >
                               <Award className="w-3.5 h-3.5" />
                               <span>Certificate</span>
-                            </button>
-                          )}
-                          {file.remainingCashPayable > 0 && (
-                            <button
-                              onClick={() => onRecordCashPayment(file)}
-                              title="Clear Balance / Record Payment"
-                              className="p-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 transition"
-                            >
-                              <DollarSign className="w-3.5 h-3.5" />
                             </button>
                           )}
                           <button

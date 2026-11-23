@@ -35,6 +35,7 @@ interface TransferManagerViewProps {
   installmentFiles?: InstallmentFile[];
   cashFiles?: CashFile[];
   initialSelectedAppId?: string | null;
+  onSelectAppId?: (appId: string | null) => void;
   onPrintApplication: (app: TransferApplication) => void;
   onFinalizeTransfer: (
     applicationId: string,
@@ -46,6 +47,7 @@ interface TransferManagerViewProps {
     scannedDocuments: ScannedDocument[]
   ) => void;
   onBackToSchedule?: () => void;
+  backLabel?: string;
   onCreateFileCertificate?: (app: TransferApplication) => void;
 }
 
@@ -55,9 +57,11 @@ export const TransferManagerView: React.FC<TransferManagerViewProps> = ({
   installmentFiles = [],
   cashFiles = [],
   initialSelectedAppId,
+  onSelectAppId,
   onPrintApplication,
   onFinalizeTransfer,
   onBackToSchedule,
+  backLabel,
   onCreateFileCertificate,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -89,13 +93,10 @@ export const TransferManagerView: React.FC<TransferManagerViewProps> = ({
 
   const selectedApp = transferApplications.find((a) => a.id === selectedAppId) || null;
   const isTransferManager = currentUser.role === 'transfer_manager';
-  const canCreateCertificate =
-    currentUser.role === 'super_admin' ||
-    currentUser.role === 'admin' ||
-    currentUser.role === 'transfer_manager';
 
   const openDeedForm = (app: TransferApplication) => {
     setSelectedAppId(app.id);
+    onSelectAppId?.(app.id);
     setDraftDocs(app.scannedDocuments ? [...app.scannedDocuments] : []);
     setManagerNotes('');
     setSuccessBanner(null);
@@ -304,11 +305,15 @@ export const TransferManagerView: React.FC<TransferManagerViewProps> = ({
         if (appFileNo !== normalizedTarget) return;
 
         const alreadyExists = baseHistory.some(
-          (tr) => tr.transferNo === app.applicationNo || tr.id === `tr-${app.id}`
+          (tr) =>
+            tr.id === `trn-${app.id}` ||
+            tr.id === `tr-${app.id}` ||
+            tr.transferNo === app.applicationNo ||
+            Boolean(tr.remarks && tr.remarks.includes(app.applicationNo))
         );
         if (!alreadyExists) {
           baseHistory.push({
-            id: `tr-${app.id}`,
+            id: `trn-${app.id}`,
             transferDate: app.managerFinalizedAt
               ? app.managerFinalizedAt.split('T')[0]
               : app.applicationDate,
@@ -348,6 +353,27 @@ export const TransferManagerView: React.FC<TransferManagerViewProps> = ({
       b.transferDate.localeCompare(a.transferDate)
     );
 
+    const latestHistoryRecord = completeTransferHistory[0];
+    const currentOwnerName =
+      matchedFile?.currentOwner?.fullName ||
+      latestHistoryRecord?.newOwner?.fullName ||
+      (isCompleted ? selectedApp.buyerName : selectedApp.sellerName);
+    const currentOwnerCnic =
+      matchedFile?.currentOwner?.cnic ||
+      latestHistoryRecord?.newOwner?.cnic ||
+      (isCompleted ? selectedApp.buyerCnic : selectedApp.sellerCnic);
+    const currentOwnerPhone =
+      matchedFile?.currentOwner?.phone ||
+      latestHistoryRecord?.newOwner?.phone ||
+      (isCompleted ? selectedApp.buyerPhone : selectedApp.sellerPhone);
+    const lastTransferDate =
+      latestHistoryRecord?.transferDate ||
+      (isCompleted
+        ? selectedApp.managerFinalizedAt
+          ? selectedApp.managerFinalizedAt.split('T')[0]
+          : selectedApp.applicationDate
+        : 'Pending Completion');
+
     return (
       <div className="space-y-6 pb-12 max-w-5xl mx-auto">
         {renderPreviewModal()}
@@ -359,6 +385,7 @@ export const TransferManagerView: React.FC<TransferManagerViewProps> = ({
               type="button"
               onClick={() => {
                 setSelectedAppId(null);
+                onSelectAppId?.(null);
                 setSuccessBanner(null);
                 if (onBackToSchedule) {
                   onBackToSchedule();
@@ -367,7 +394,7 @@ export const TransferManagerView: React.FC<TransferManagerViewProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs transition"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{onBackToSchedule ? 'Back to Schedule' : 'Back to Saved Deeds'}</span>
+              <span>{backLabel || (onBackToSchedule ? 'Back to Schedule' : 'Back to Saved Deeds')}</span>
             </button>
             <div>
               <div className="flex items-center gap-2">
@@ -402,14 +429,14 @@ export const TransferManagerView: React.FC<TransferManagerViewProps> = ({
                 <span>Print Form for Ink Thumbs &amp; Signatures</span>
               </button>
             )}
-            {isCompleted && canCreateCertificate && onCreateFileCertificate && (
+            {isCompleted && onCreateFileCertificate && (
               <button
                 type="button"
                 onClick={() => onCreateFileCertificate(selectedApp)}
                 className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#ee6c4d] hover:bg-[#e05837] text-white text-xs font-black shadow-md transition"
               >
                 <Award className="w-4 h-4 text-white" />
-                <span>View File Certificate</span>
+                <span>View File</span>
               </button>
             )}
           </div>
@@ -714,6 +741,62 @@ export const TransferManagerView: React.FC<TransferManagerViewProps> = ({
             </div>
           )}
 
+          {matchedFile?.scannedDocuments && matchedFile.scannedDocuments.length > 0 && (
+            <div className="pt-3 border-t border-slate-200 space-y-2.5">
+              <div className="text-xs font-bold text-[#3d5a80]">
+                Original File Registration Scanned Documents ({matchedFile.scannedDocuments.length})
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {matchedFile.scannedDocuments.map((doc) => {
+                  const isPdf =
+                    doc.mimeType === 'application/pdf' || doc.name.toLowerCase().endsWith('.pdf');
+                  return (
+                    <div
+                      key={doc.id}
+                      className="p-3 rounded-xl border border-[#98c1d9]/70 bg-[#e0fbfc]/20 flex items-center gap-3"
+                    >
+                      <div className="w-12 h-14 rounded-lg bg-white border border-slate-300 overflow-hidden shrink-0 flex items-center justify-center">
+                        {isPdf ? (
+                          <FileText className="w-6 h-6 text-[#ee6c4d]" />
+                        ) : (
+                          <img
+                            src={doc.dataUrl}
+                            alt={doc.label}
+                            className="w-full h-full object-cover"
+                          />
+                        )}
+                      </div>
+
+                      <div className="flex-1 min-w-0 space-y-0.5">
+                        <div className="text-xs font-bold text-[#293241] truncate">
+                          {doc.label || doc.name}
+                        </div>
+                        <div className="text-[10px] text-slate-500 truncate font-mono">
+                          {doc.name} • {formatFileSize(doc.sizeBytes)}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewDoc({
+                            name: doc.label || doc.name,
+                            mimeType: doc.mimeType,
+                            dataUrl: doc.dataUrl,
+                          })
+                        }
+                        className="p-1.5 rounded-lg bg-[#e0fbfc] text-[#3d5a80] hover:bg-[#98c1d9]/40 transition shrink-0"
+                        title="Preview Document"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {canManagePendingDeed && (
             <>
               <div>
@@ -758,18 +841,61 @@ export const TransferManagerView: React.FC<TransferManagerViewProps> = ({
                 <ArrowLeftRight className="w-4 h-4 text-[#3d5a80]" />
                 <span>3. Complete File Transfer &amp; Ownership History</span>
               </h3>
-              {matchedFile && (
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Current Registered Owner:{' '}
-                  <strong className="text-[#293241]">{matchedFile.currentOwner.fullName}</strong> (
-                  <span className="font-mono">{matchedFile.currentOwner.cnic || 'CNIC Pending'}</span>)
-                </p>
-              )}
+              <p className="text-xs text-slate-500 mt-0.5">
+                Respective File Transfer Particulars, Current Owner &amp; Complete Mutation Timeline
+              </p>
             </div>
             <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-[#e0fbfc] text-[#293241] border border-[#98c1d9]">
               {completeTransferHistory.length}{' '}
               {completeTransferHistory.length === 1 ? 'Transfer' : 'Transfers'} Recorded
             </span>
+          </div>
+
+          {/* Respective File Summary Strip: File No, Current Owner, Last Transfer Date */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                Respective File #
+              </span>
+              <div className="font-mono font-black text-sm text-[#293241] mt-0.5">
+                {selectedFileNo || selectedApp.applicationNo}
+              </div>
+              <div className="text-[11px] text-[#3d5a80] font-semibold mt-0.5">
+                {selectedApp.fileCategoryType}
+                {isInstallment
+                  ? `${selectedApp.installmentCategory ? ` • ${selectedApp.installmentCategory}` : ''}${selectedApp.installmentPlotSize ? ` (${selectedApp.installmentPlotSize})` : ''}`
+                  : `${selectedApp.cashSite ? ` • ${selectedApp.cashSite}` : ''}`}
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
+                Current Registered Owner
+              </span>
+              <div className="font-black text-sm text-[#293241] mt-0.5 truncate">
+                {currentOwnerName}
+              </div>
+              <div className="text-[11px] font-mono text-slate-600 mt-0.5 truncate">
+                {currentOwnerCnic || 'CNIC Pending'}
+                {currentOwnerPhone ? ` • ${currentOwnerPhone}` : ''}
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-[#e0fbfc]/40 border border-[#98c1d9]">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#3d5a80] block">
+                Last Transfer Date
+              </span>
+              <div className="font-mono font-black text-sm text-[#293241] mt-0.5 tabular-nums">
+                {lastTransferDate}
+              </div>
+              <div className="text-[11px] text-slate-600 mt-0.5">
+                {latestHistoryRecord
+                  ? `Deed / Ref: ${latestHistoryRecord.transferNo}`
+                  : isCompleted
+                  ? `Deed: ${selectedApp.applicationNo}`
+                  : 'Awaiting Manager Finalization'}
+              </div>
+            </div>
           </div>
 
           {!isCompleted && (
@@ -782,7 +908,10 @@ export const TransferManagerView: React.FC<TransferManagerViewProps> = ({
             <div className="space-y-3">
               {completeTransferHistory.map((tr, idx) => {
                 const stepNumber = completeTransferHistory.length - idx;
-                const isCurrentDeed = tr.transferNo === selectedApp.applicationNo;
+                const isCurrentDeed =
+                  tr.id === `trn-${selectedApp.id}` ||
+                  tr.transferNo === selectedApp.applicationNo ||
+                  Boolean(tr.remarks && tr.remarks.includes(selectedApp.applicationNo));
                 return (
                   <div
                     key={tr.id}
@@ -1053,10 +1182,23 @@ export const TransferManagerView: React.FC<TransferManagerViewProps> = ({
                         <button
                           type="button"
                           onClick={() => openDeedForm(app)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#3d5a80] hover:bg-[#293241] text-white text-xs font-bold shadow-xs transition"
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-white text-xs font-bold shadow-xs transition ${
+                            isDone
+                              ? 'bg-emerald-600 hover:bg-emerald-700'
+                              : 'bg-[#3d5a80] hover:bg-[#293241]'
+                          }`}
                         >
-                          <FolderOpen className="w-3.5 h-3.5 text-[#e0fbfc]" />
-                          <span>Open Form</span>
+                          {isDone ? (
+                            <>
+                              <Eye className="w-3.5 h-3.5 text-white" />
+                              <span>View</span>
+                            </>
+                          ) : (
+                            <>
+                              <FolderOpen className="w-3.5 h-3.5 text-[#e0fbfc]" />
+                              <span>Open Form</span>
+                            </>
+                          )}
                         </button>
                       </td>
                     </tr>

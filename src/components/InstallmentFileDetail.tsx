@@ -4,19 +4,24 @@ import {
   ArrowLeftRight,
   Award,
 } from 'lucide-react';
-import { InstallmentFile, PLOT_SIZE_CONFIG } from '../types';
+import { InstallmentFile, PLOT_SIZE_CONFIG, TransferApplication } from '../types';
 import { formatPKR } from '../services/storageService';
+import { FileArchivedDocumentsSection } from './FileArchivedDocumentsSection';
 
 interface InstallmentFileDetailProps {
   file: InstallmentFile;
+  transferApplications?: TransferApplication[];
   onBack: () => void;
   onViewCertificate?: () => void;
+  onViewTransferApp?: (app: TransferApplication) => void;
 }
 
 export const InstallmentFileDetail: React.FC<InstallmentFileDetailProps> = ({
   file,
+  transferApplications = [],
   onBack,
   onViewCertificate,
+  onViewTransferApp,
 }) => {
   const sizeInfo = PLOT_SIZE_CONFIG[file.size];
 
@@ -71,19 +76,7 @@ export const InstallmentFileDetail: React.FC<InstallmentFileDetailProps> = ({
       </div>
 
       {/* File Category & Specifications Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-200 shadow-sm">
-          <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">
-            Transfer Fee Policy
-          </span>
-          <div className="text-xl font-black text-emerald-950 mt-1">
-            Rs. 10,000
-          </div>
-          <span className="text-[10px] text-emerald-700 mt-1 block font-medium">
-            Fixed Transfer Fee (WECHS Multan Phase III)
-          </span>
-        </div>
-
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
           <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
             File Category &amp; Quota
@@ -119,7 +112,7 @@ export const InstallmentFileDetail: React.FC<InstallmentFileDetailProps> = ({
           </div>
           <div className="mt-2">
             <div className="text-base font-bold text-white">Transfer Ready</div>
-            <div className="text-[11px] text-emerald-400">Fixed Fee Rs. 10,000 on Execution</div>
+            <div className="text-[11px] text-emerald-400">Eligible via Transfer Schedule</div>
           </div>
         </div>
       </div>
@@ -196,6 +189,31 @@ export const InstallmentFileDetail: React.FC<InstallmentFileDetailProps> = ({
           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
             {file.transferHistory?.length || 0} {(file.transferHistory?.length || 0) === 1 ? 'Transfer' : 'Transfers'} Recorded
           </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div className="p-3 rounded-lg bg-emerald-50/60 border border-emerald-200">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
+              Current Registered Owner
+            </span>
+            <div className="font-bold text-slate-900 mt-0.5">{file.currentOwner.fullName}</div>
+            <div className="text-[11px] font-mono text-slate-600">
+              {file.currentOwner.cnic || 'N/A'} • {file.currentOwner.phone || 'N/A'}
+            </div>
+          </div>
+          <div className="p-3 rounded-lg bg-indigo-50/50 border border-indigo-200">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 block">
+              Last Transfer Date
+            </span>
+            <div className="font-mono font-bold text-slate-900 mt-0.5">
+              {file.transferHistory?.[0]?.transferDate || 'No transfers yet'}
+            </div>
+            <div className="text-[11px] text-slate-600">
+              {file.transferHistory?.[0]?.transferNo
+                ? `Latest Ref: ${file.transferHistory[0].transferNo}`
+                : 'Original Allotment'}
+            </div>
+          </div>
         </div>
 
         {file.transferHistory && file.transferHistory.length > 0 ? (
@@ -276,6 +294,14 @@ export const InstallmentFileDetail: React.FC<InstallmentFileDetailProps> = ({
           </div>
         )}
       </div>
+
+      {/* Archived Scanned Signed Documents & Challans */}
+      <FileArchivedDocumentsSection
+        fileNo={file.fileNo}
+        fileDocuments={file.scannedDocuments}
+        transferApplications={transferApplications}
+        onViewTransferApp={onViewTransferApp}
+      />
     </div>
   );
 };
