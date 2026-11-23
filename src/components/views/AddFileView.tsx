@@ -49,7 +49,6 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
   // Dropdown 2: A20, B10, C7, D5
   const [installmentSize, setInstallmentSize] = useState<PlotSize>('A20');
   const [installmentFileNo, setInstallmentFileNo] = useState('');
-  const [membershipNo, setMembershipNo] = useState('');
 
   // If Cash File:
   // Dropdown 1: Site -> Khanewal Road, Mattital Road, Bosan Road
@@ -89,7 +88,6 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
         installmentCategory === 'Mapco' ? 'MEP' :
         installmentCategory === 'Govt' ? 'GVT' : 'GP';
       setInstallmentFileNo(`${catPrefix}-${installmentSize}-${randomSuffix}`);
-      setMembershipNo(`MEM-${catPrefix}-${Math.floor(1000 + Math.random() * 9000)}`);
     } else {
       const sitePrefix = 
         cashSite.includes('Khanewal') ? 'KHW' :
@@ -192,7 +190,7 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
       const newInstFile: InstallmentFile = {
         id: `inst-${Date.now()}`,
         fileNo: installmentFileNo.trim() || `WPD-${installmentSize}-${Math.floor(100 + Math.random() * 900)}`,
-        membershipNo: membershipNo.trim() || `MEM-${Math.floor(1000 + Math.random() * 9000)}`,
+        membershipNo: '',
         category: installmentCategory,
         size: installmentSize,
         bookingDate: todayStr,
@@ -437,7 +435,7 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
                 Installment File Specifications: Quota &amp; Size
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {/* Dropdown 1: Quota Category */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -482,21 +480,6 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
                     value={installmentFileNo}
                     onChange={(e) => setInstallmentFileNo(e.target.value)}
                     placeholder="e.g. WPD-A20-0145"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#0B256B]/20 focus:border-[#0B256B]"
-                    required
-                  />
-                </div>
-
-                {/* Membership No */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Membership / Reg No <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={membershipNo}
-                    onChange={(e) => setMembershipNo(e.target.value)}
-                    placeholder="e.g. MEM-WPD-1482"
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#0B256B]/20 focus:border-[#0B256B]"
                     required
                   />

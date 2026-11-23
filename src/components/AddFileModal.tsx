@@ -33,7 +33,6 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
   // Dropdown 2: A20, B10, C7, D5
   const [installmentSize, setInstallmentSize] = useState<PlotSize>('A20');
   const [installmentFileNo, setInstallmentFileNo] = useState('');
-  const [membershipNo, setMembershipNo] = useState('');
 
   // If Cash File:
   // Dropdown 1: Site -> Khanewal Road, Mattital Road, Bosan Road
@@ -67,7 +66,6 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
           ? 'GVT'
           : 'GP';
       setInstallmentFileNo(`${catCode}-${installmentSize}-0${randNum}`);
-      setMembershipNo(`MS-${catCode}-${Math.floor(1000 + Math.random() * 9000)}`);
 
       const siteCode = cashSite.includes('Khanewal')
         ? 'KHN'
@@ -101,7 +99,7 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
       const newFile: InstallmentFile = {
         id: `inst-file-${Date.now()}`,
         fileNo: installmentFileNo || `WPD-${installmentSize}-0199`,
-        membershipNo: membershipNo || `MS-WPD-${Date.now().toString().slice(-4)}`,
+        membershipNo: '',
         category: installmentCategory,
         size: installmentSize,
         bookingDate: now.split('T')[0],
@@ -234,7 +232,7 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
                 </h3>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {/* Quota Category Dropdown */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -281,20 +279,6 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
                     onChange={(e) => setInstallmentFileNo(e.target.value)}
                     placeholder="e.g. WPD-A20-0105"
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-
-                {/* Membership No */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Membership Number
-                  </label>
-                  <input
-                    type="text"
-                    value={membershipNo}
-                    onChange={(e) => setMembershipNo(e.target.value)}
-                    placeholder="e.g. MS-WPD-9842"
-                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono font-medium text-slate-900 focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
               </div>
