@@ -23,6 +23,7 @@ interface TransferSlotsListProps {
   appointments: TransferSlotAppointment[];
   transferApplications?: TransferApplication[];
   currentUser: UserSession;
+  initialAccountFilter?: string;
   onScheduleNewSlot: () => void;
   onEditSlot?: (appointment: TransferSlotAppointment) => void;
   onStartTransferApplication: (appointment: TransferSlotAppointment) => void;
@@ -33,6 +34,7 @@ export const TransferSlotsList: React.FC<TransferSlotsListProps> = ({
   appointments,
   transferApplications = [],
   currentUser,
+  initialAccountFilter = 'ALL',
   onScheduleNewSlot,
   onEditSlot,
   onStartTransferApplication,
@@ -40,10 +42,14 @@ export const TransferSlotsList: React.FC<TransferSlotsListProps> = ({
 }) => {
   const isAdminUser = currentUser.role === 'admin' || currentUser.role === 'super_admin';
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedAccountFilter, setSelectedAccountFilter] = useState<string>('ALL');
+  const [selectedAccountFilter, setSelectedAccountFilter] = useState<string>(initialAccountFilter);
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('ALL');
   const [selectedDateFilter, setSelectedDateFilter] = useState<string>('ALL');
   const [resendingId, setResendingId] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    setSelectedAccountFilter(initialAccountFilter || 'ALL');
+  }, [initialAccountFilter]);
 
   const todayStr = new Date().toISOString().split('T')[0];
 

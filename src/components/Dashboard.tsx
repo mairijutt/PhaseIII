@@ -24,6 +24,7 @@ import {
   InstallmentCategory 
 } from '../types';
 import { OFFICER_ACCOUNTS } from '../data/initialData';
+import type { FilesSubTab } from './views/FilesListView';
 
 interface DashboardProps {
   installmentFiles: InstallmentFile[];
@@ -40,8 +41,16 @@ interface DashboardProps {
   onSelectCashFile: (file: CashFile) => void;
   onAddNewFile: () => void;
   onNavigateToDeploymentHub: () => void;
-  onNavigateToAppointments: () => void;
-  onNavigateToSavedDeeds?: (appId?: string) => void;
+  onNavigateToAppointments: (accountId?: string) => void;
+  onNavigateToSavedDeeds?: (
+    appId?: string,
+    statusFilter?: 'PENDING' | 'COMPLETED' | 'ALL'
+  ) => void;
+  onNavigateToFiles?: (
+    subTab: FilesSubTab,
+    options?: { category?: InstallmentCategory | 'ALL'; site?: string }
+  ) => void;
+  onNavigateToSMSLogs?: () => void;
   onDownloadHostingerZip: () => void;
 }
 
@@ -61,6 +70,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onAddNewFile,
   onNavigateToAppointments,
   onNavigateToSavedDeeds,
+  onNavigateToFiles,
+  onNavigateToSMSLogs,
 }) => {
   const isOfficer = currentUser.role === 'transfer_officer';
   const isTransferManager = currentUser.role === 'transfer_manager';
@@ -165,10 +176,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* 2. Key Metrics Row */}
       {isTransferManager ? (
-        /* Transfer Manager View: 3 Cards */
+        /* Transfer Manager View: 3 Clickable Cards */
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div
-            onClick={() => onNavigateToSavedDeeds && onNavigateToSavedDeeds()}
+            onClick={() => onNavigateToSavedDeeds?.(undefined, 'PENDING')}
             className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#ee6c4d] hover:shadow-md transition cursor-pointer group"
           >
             <div className="flex items-center justify-between">
@@ -183,18 +194,24 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="text-2xl font-black text-[#293241] tracking-tight">
                 {pendingManagerDeeds.length} Deeds
               </div>
-              <p className="mt-1 text-xs text-slate-500">
-                Saved by officers — awaiting print, physical thumb/sign &amp; scan upload
-              </p>
+              <div className="mt-1 text-xs text-slate-500 flex items-center justify-between gap-2">
+                <span className="truncate">Awaiting print, thumb/sign &amp; scan</span>
+                <span className="text-[#ee6c4d] font-bold group-hover:translate-x-0.5 transition flex items-center gap-0.5 shrink-0">
+                  Open <ArrowRight className="w-3 h-3" />
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#3d5a80] transition">
+          <div
+            onClick={() => onNavigateToSavedDeeds?.(undefined, 'COMPLETED')}
+            className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-emerald-500 hover:shadow-md transition cursor-pointer group"
+          >
             <div className="flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider text-[#293241]">
                 Completed Transfers
               </span>
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200 group-hover:bg-emerald-600 group-hover:text-white transition">
                 <CheckCircle2 className="w-5 h-5" />
               </div>
             </div>
@@ -202,18 +219,24 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="text-2xl font-black text-[#293241] tracking-tight">
                 {completedManagerDeeds.length} Done
               </div>
-              <p className="mt-1 text-xs text-emerald-700 font-semibold">
-                Scanned documents archived &amp; ownership transferred
-              </p>
+              <div className="mt-1 text-xs text-emerald-700 font-semibold flex items-center justify-between gap-2">
+                <span className="truncate">Archived &amp; transferred</span>
+                <span className="font-bold group-hover:translate-x-0.5 transition flex items-center gap-0.5 shrink-0">
+                  View <ArrowRight className="w-3 h-3" />
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#3d5a80] transition">
+          <div
+            onClick={() => onNavigateToSavedDeeds?.(undefined, 'ALL')}
+            className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#3d5a80] hover:shadow-md transition cursor-pointer group"
+          >
             <div className="flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider text-[#293241]">
                 Total Saved Deeds
               </span>
-              <div className="w-10 h-10 rounded-xl bg-[#e0fbfc] text-[#3d5a80] flex items-center justify-center border border-[#98c1d9]">
+              <div className="w-10 h-10 rounded-xl bg-[#e0fbfc] text-[#3d5a80] flex items-center justify-center border border-[#98c1d9] group-hover:bg-[#3d5a80] group-hover:text-white transition">
                 <FileCheck2 className="w-5 h-5" />
               </div>
             </div>
@@ -221,22 +244,28 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="text-2xl font-black text-[#293241] tracking-tight">
                 {transferApplications.length} Files
               </div>
-              <p className="mt-1 text-xs text-[#3d5a80] font-semibold">
-                All officer-submitted transfer deeds
-              </p>
+              <div className="mt-1 text-xs text-[#3d5a80] font-semibold flex items-center justify-between gap-2">
+                <span className="truncate">All officer-submitted deeds</span>
+                <span className="font-bold group-hover:translate-x-0.5 transition flex items-center gap-0.5 shrink-0">
+                  View All <ArrowRight className="w-3 h-3" />
+                </span>
+              </div>
             </div>
           </div>
         </div>
       ) : isOfficer ? (
-        /* Transfer Officer View: 2 Cards Only */
+        /* Transfer Officer View: 2 Clickable Cards */
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Card 1: Total Transferred (Officer) */}
-          <div className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#3d5a80] transition">
+          <div
+            onClick={() => onNavigateToSavedDeeds?.(undefined, 'ALL')}
+            className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#3d5a80] hover:shadow-md transition cursor-pointer group"
+          >
             <div className="flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider text-[#293241]">
                 Total Transferred
               </span>
-              <div className="w-10 h-10 rounded-xl bg-[#e0fbfc] text-[#293241] flex items-center justify-center border border-[#98c1d9]">
+              <div className="w-10 h-10 rounded-xl bg-[#e0fbfc] text-[#293241] flex items-center justify-center border border-[#98c1d9] group-hover:bg-[#3d5a80] group-hover:text-white transition">
                 <Layers className="w-5 h-5" />
               </div>
             </div>
@@ -244,17 +273,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="text-2xl font-black text-[#293241] tracking-tight">
                 {transferApplications.length} Files
               </div>
-              <div className="mt-1 text-xs text-slate-500 flex items-center gap-1.5 flex-wrap">
-                <span className="font-bold text-[#3d5a80]">Allocated by Admin</span>
-                <span>•</span>
-                <span className="font-bold text-[#293241]">Transferred from this Account</span>
+              <div className="mt-1 text-xs text-slate-500 flex items-center justify-between gap-2">
+                <span className="font-bold text-[#3d5a80] truncate">Transferred from this Account</span>
+                <span className="text-[#3d5a80] font-bold group-hover:translate-x-0.5 transition flex items-center gap-0.5 shrink-0">
+                  View Deeds <ArrowRight className="w-3 h-3" />
+                </span>
               </div>
             </div>
           </div>
 
           {/* Card 2: Transfer Queue (Officer) */}
           <div
-            onClick={onNavigateToAppointments}
+            onClick={() => onNavigateToAppointments()}
             className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#ee6c4d] hover:shadow-md transition cursor-pointer group"
           >
             <div className="flex items-center justify-between">
@@ -279,15 +309,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
       ) : (
-        /* Super Admin & Admin View: 4 Cards */
+        /* Super Admin & Admin View: 4 Clickable Cards */
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Card 1: Total Registered */}
-          <div className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#3d5a80] transition">
+          <div
+            onClick={() => onNavigateToFiles?.('installment', { category: 'ALL', site: 'ALL' })}
+            className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#3d5a80] hover:shadow-md transition cursor-pointer group"
+          >
             <div className="flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider text-[#293241]">
                 Total Registered
               </span>
-              <div className="w-10 h-10 rounded-xl bg-[#e0fbfc] text-[#293241] flex items-center justify-center border border-[#98c1d9]">
+              <div className="w-10 h-10 rounded-xl bg-[#e0fbfc] text-[#293241] flex items-center justify-center border border-[#98c1d9] group-hover:bg-[#3d5a80] group-hover:text-white transition">
                 <Layers className="w-5 h-5" />
               </div>
             </div>
@@ -295,17 +328,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="text-2xl font-black text-[#293241] tracking-tight">
                 {installmentFiles.length + cashFiles.length} Files
               </div>
-              <div className="mt-1 text-xs text-slate-500 flex items-center gap-2">
-                <span className="font-bold text-[#3d5a80]">{installmentFiles.length} Installment</span>
-                <span>•</span>
-                <span className="font-bold text-[#293241]">{cashFiles.length} Cash</span>
+              <div className="mt-1 text-xs text-slate-500 flex items-center justify-between gap-2">
+                <span className="truncate">
+                  <span className="font-bold text-[#3d5a80]">{installmentFiles.length} Inst</span> •{' '}
+                  <span className="font-bold text-[#293241]">{cashFiles.length} Cash</span>
+                </span>
+                <span className="text-[#3d5a80] font-bold group-hover:translate-x-0.5 transition flex items-center gap-0.5 shrink-0">
+                  Files <ArrowRight className="w-3 h-3" />
+                </span>
               </div>
             </div>
           </div>
 
           {/* Card 2: Transfer Queue */}
           <div
-            onClick={onNavigateToAppointments}
+            onClick={() => onNavigateToAppointments()}
             className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#ee6c4d] hover:shadow-md transition cursor-pointer group"
           >
             <div className="flex items-center justify-between">
@@ -330,12 +367,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
 
           {/* Card 3: Total Fee Collection */}
-          <div className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#3d5a80] transition">
+          <div
+            onClick={() => onNavigateToSavedDeeds?.(undefined, 'COMPLETED')}
+            className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-emerald-500 hover:shadow-md transition cursor-pointer group"
+          >
             <div className="flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider text-[#293241]">
                 Total Fee Collection
               </span>
-              <div className="w-10 h-10 rounded-xl bg-[#e0fbfc] text-[#3d5a80] flex items-center justify-center border border-[#98c1d9]">
+              <div className="w-10 h-10 rounded-xl bg-[#e0fbfc] text-[#3d5a80] flex items-center justify-center border border-[#98c1d9] group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 transition">
                 <Banknote className="w-5 h-5" />
               </div>
             </div>
@@ -343,19 +383,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="text-2xl font-black text-[#293241] tracking-tight">
                 Rs. {completedTransfersFeeTotal.toLocaleString()}
               </div>
-              <p className="mt-1 text-xs text-[#3d5a80] font-semibold truncate">
-                Based on {completedManagerDeeds.length} Completed {completedManagerDeeds.length === 1 ? 'Transfer' : 'Transfers'}
-              </p>
+              <div className="mt-1 text-xs text-[#3d5a80] font-semibold flex items-center justify-between gap-2">
+                <span className="truncate">
+                  {completedManagerDeeds.length} Completed {completedManagerDeeds.length === 1 ? 'Transfer' : 'Transfers'}
+                </span>
+                <span className="text-emerald-700 font-bold group-hover:translate-x-0.5 transition flex items-center gap-0.5 shrink-0">
+                  Deeds <ArrowRight className="w-3 h-3" />
+                </span>
+              </div>
             </div>
           </div>
 
           {/* Card 4: SMS Confirmations */}
-          <div className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#3d5a80] transition">
+          <div
+            onClick={() => onNavigateToSMSLogs?.()}
+            className="bg-white rounded-2xl p-5 border border-[#98c1d9]/60 shadow-xs hover:border-[#3d5a80] hover:shadow-md transition cursor-pointer group"
+          >
             <div className="flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider text-[#293241]">
                 SMS Confirmations
               </span>
-              <div className="w-10 h-10 rounded-xl bg-[#e0fbfc] text-[#3d5a80] flex items-center justify-center border border-[#98c1d9]">
+              <div className="w-10 h-10 rounded-xl bg-[#e0fbfc] text-[#3d5a80] flex items-center justify-center border border-[#98c1d9] group-hover:bg-[#3d5a80] group-hover:text-white transition">
                 <MessageSquare className="w-5 h-5" />
               </div>
             </div>
@@ -363,10 +411,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="text-2xl font-black text-[#293241] tracking-tight">
                 {smsCount} Delivered
               </div>
-              <p className="mt-1 text-xs text-[#3d5a80] font-bold flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                <span>100% Buyer & Seller Delivery</span>
-              </p>
+              <div className="mt-1 text-xs text-[#3d5a80] font-bold flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1 truncate">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span className="truncate">100% Buyer &amp; Seller</span>
+                </span>
+                <span className="font-bold group-hover:translate-x-0.5 transition flex items-center gap-0.5 shrink-0">
+                  Logs <ArrowRight className="w-3 h-3" />
+                </span>
+              </div>
             </div>
           </div>
         </div>
@@ -414,7 +467,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 return (
                   <div
                     key={app.id}
-                    className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-[#e0fbfc]/20 hover:border-[#98c1d9] transition flex items-center justify-between gap-3 text-xs"
+                    onClick={() => onNavigateToSavedDeeds && onNavigateToSavedDeeds(app.id, 'ALL')}
+                    className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-[#e0fbfc]/20 hover:border-[#98c1d9] hover:shadow-sm transition cursor-pointer flex items-center justify-between gap-3 text-xs"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -440,7 +494,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </div>
 
                     <button
-                      onClick={() => onNavigateToSavedDeeds && onNavigateToSavedDeeds(app.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onNavigateToSavedDeeds && onNavigateToSavedDeeds(app.id, 'ALL');
+                      }}
                       className={`px-3.5 py-1.5 rounded-lg text-white font-bold text-[11px] shadow-2xs transition shrink-0 ${
                         isDone
                           ? 'bg-emerald-600 hover:bg-emerald-700'
@@ -479,7 +536,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <span>Book Slot</span>
               </button>
               <button
-                onClick={onNavigateToAppointments}
+                onClick={() => onNavigateToAppointments()}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#e0fbfc] hover:bg-white text-[#293241] border border-[#98c1d9] text-[11px] font-bold transition"
               >
                 <span>Full Schedule ({appointments.length})</span>
@@ -502,7 +559,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 {scheduledSlots.map((apt) => (
                   <div
                     key={apt.id}
-                    className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-[#e0fbfc]/20 hover:border-[#98c1d9] transition flex items-center justify-between gap-3 text-xs"
+                    onClick={() => onStartTransferApplication(apt)}
+                    className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-[#e0fbfc]/20 hover:border-[#98c1d9] hover:shadow-sm transition cursor-pointer flex items-center justify-between gap-3 text-xs"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -525,7 +583,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </div>
 
                     <button
-                      onClick={() => onStartTransferApplication(apt)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onStartTransferApplication(apt);
+                      }}
                       className="px-3.5 py-1.5 rounded-lg bg-[#3d5a80] hover:bg-[#293241] text-white font-bold text-[11px] shadow-2xs transition shrink-0"
                     >
                       Start
@@ -554,7 +615,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </p>
               </div>
               <button
-                onClick={onNavigateToAppointments}
+                onClick={() => onNavigateToAppointments()}
                 className="text-xs font-bold text-[#3d5a80] hover:text-[#293241] flex items-center gap-1"
               >
                 <span>Schedule View</span>
@@ -571,7 +632,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 return (
                   <div
                     key={acc.id}
-                    className="p-3.5 rounded-xl border border-[#98c1d9]/60 bg-slate-50/70 hover:bg-[#e0fbfc]/20 hover:border-[#3d5a80] transition flex flex-col justify-between space-y-2.5"
+                    onClick={() => onNavigateToAppointments(acc.id)}
+                    className="p-3.5 rounded-xl border border-[#98c1d9]/60 bg-slate-50/70 hover:bg-[#e0fbfc]/20 hover:border-[#3d5a80] hover:shadow-sm transition cursor-pointer flex flex-col justify-between space-y-2.5 group"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
@@ -591,7 +653,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </div>
 
                     <div>
-                      <div className="font-bold text-xs text-[#293241] truncate">
+                      <div className="font-bold text-xs text-[#293241] truncate group-hover:text-[#3d5a80]">
                         {acc.officerName}
                       </div>
                       <div className="text-[11px] text-[#3d5a80] font-semibold truncate">
@@ -608,13 +670,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         <span className="text-[10px] text-slate-400">Counter Available</span>
                       )}
 
-                      {pendingSlot && (
+                      {pendingSlot ? (
                         <button
-                          onClick={() => onStartTransferApplication(pendingSlot)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onStartTransferApplication(pendingSlot);
+                          }}
                           className="px-2.5 py-1 rounded-lg bg-[#3d5a80] hover:bg-[#293241] text-white font-bold text-[10px] transition shrink-0"
                         >
                           Start
                         </button>
+                      ) : (
+                        <span className="text-[10px] font-bold text-[#3d5a80] group-hover:translate-x-0.5 transition inline-flex items-center gap-0.5">
+                          Schedule <ArrowRight className="w-2.5 h-2.5" />
+                        </span>
                       )}
                     </div>
                   </div>
@@ -660,7 +729,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   scheduledSlots.slice(0, 4).map((apt) => (
                     <div
                       key={apt.id}
-                      className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-[#e0fbfc]/20 hover:border-[#98c1d9] transition flex items-center justify-between gap-3 text-xs"
+                      onClick={() => onNavigateToAppointments(apt.accountId)}
+                      className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-[#e0fbfc]/20 hover:border-[#98c1d9] hover:shadow-sm transition cursor-pointer flex items-center justify-between gap-3 text-xs"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
@@ -687,7 +757,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           !transferApplications.some((a) => a.appointmentId === apt.id) && (
                             <button
                               type="button"
-                              onClick={() => onEditSlot(apt)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onEditSlot(apt);
+                              }}
                               className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[11px] transition inline-flex items-center gap-1"
                               title="Edit Schedule (Before Transfer Starts)"
                             >
@@ -696,7 +769,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             </button>
                           )}
                         <button
-                          onClick={() => onStartTransferApplication(apt)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onStartTransferApplication(apt);
+                          }}
                           className="px-3 py-1.5 rounded-lg bg-[#3d5a80] hover:bg-[#293241] text-white font-bold text-[11px] shadow-2xs transition shrink-0"
                         >
                           Start
@@ -711,7 +787,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
               <span>Showing active slots</span>
               <button
-                onClick={onNavigateToAppointments}
+                onClick={() => onNavigateToAppointments()}
                 className="font-bold text-[#3d5a80] hover:text-[#293241] flex items-center gap-1"
               >
                 <span>Full Schedule Queue ({appointments.length})</span>
@@ -738,11 +814,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </p>
             </div>
             <button
-              onClick={() => {
-                if (installmentFiles.length > 0) {
-                  onSelectInstallmentFile(installmentFiles[0]);
-                }
-              }}
+              onClick={() => onNavigateToFiles?.('installment', { category: 'ALL', site: 'ALL' })}
               className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
             >
               <span>Browse Complete Portfolio</span>
@@ -754,26 +826,33 @@ export const Dashboard: React.FC<DashboardProps> = ({
             {/* Left: Installment Quotas */}
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-                <span className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onNavigateToFiles?.('installment', { category: 'ALL' })}
+                  className="flex items-center gap-1.5 hover:text-emerald-700 transition"
+                >
                   <Layers className="w-3.5 h-3.5 text-emerald-600" />
                   <span>Installment Quotas (Sizes A20, B10, C7, D5)</span>
-                </span>
-                <span className="text-emerald-700 font-mono">{installmentFiles.length} Files</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigateToFiles?.('installment', { category: 'ALL' })}
+                  className="text-emerald-700 font-mono hover:underline"
+                >
+                  {installmentFiles.length} Files
+                </button>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 {(['Wapda', 'Mapco', 'Govt', 'General Public'] as InstallmentCategory[]).map((cat) => (
                   <div
                     key={cat}
-                    onClick={() => {
-                      const match = installmentFiles.find((f) => f.category === cat);
-                      if (match) onSelectInstallmentFile(match);
-                    }}
-                    className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-emerald-300 hover:bg-emerald-50/40 transition cursor-pointer"
+                    onClick={() => onNavigateToFiles?.('installment', { category: cat })}
+                    className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-emerald-400 hover:bg-emerald-50/50 hover:shadow-xs transition cursor-pointer"
                   >
                     <span className="text-[10px] font-semibold text-slate-500 block truncate">{cat}</span>
                     <span className="text-base font-black text-slate-900">{categoryCounts[cat]}</span>
-                    <span className="text-[10px] text-slate-400 block">files</span>
+                    <span className="text-[10px] text-emerald-700 font-semibold block">files &rarr;</span>
                   </div>
                 ))}
               </div>
@@ -782,57 +861,58 @@ export const Dashboard: React.FC<DashboardProps> = ({
             {/* Right: Cash Road Sites */}
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-                <span className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onNavigateToFiles?.('cash', { site: 'ALL' })}
+                  className="flex items-center gap-1.5 hover:text-teal-700 transition"
+                >
                   <Banknote className="w-3.5 h-3.5 text-teal-700" />
                   <span>Cash Files by Road / Mauza</span>
-                </span>
-                <span className="text-teal-800 font-mono">{cashFiles.length} Files</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigateToFiles?.('cash', { site: 'ALL' })}
+                  className="text-teal-800 font-mono hover:underline"
+                >
+                  {cashFiles.length} Files
+                </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                 <div
-                  onClick={() => {
-                    const match = cashFiles.find((f) => f.site.toLowerCase().includes('khanewal'));
-                    if (match) onSelectCashFile(match);
-                  }}
-                  className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-teal-300 hover:bg-teal-50/40 transition cursor-pointer"
+                  onClick={() => onNavigateToFiles?.('cash', { site: 'Khanewal Road' })}
+                  className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-teal-400 hover:bg-teal-50/50 hover:shadow-xs transition cursor-pointer"
                 >
                   <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 truncate">
                     <MapPin className="w-3 h-3 text-teal-600 shrink-0" />
                     <span className="truncate">Khanewal Rd</span>
                   </div>
                   <span className="text-base font-black text-slate-900">{khanewalCount}</span>
-                  <span className="text-[10px] text-slate-400 block truncate">Mauza Durana</span>
+                  <span className="text-[10px] text-teal-700 font-semibold block truncate">Mauza Durana &rarr;</span>
                 </div>
 
                 <div
-                  onClick={() => {
-                    const match = cashFiles.find((f) => f.site.toLowerCase().includes('mattital'));
-                    if (match) onSelectCashFile(match);
-                  }}
-                  className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-teal-300 hover:bg-teal-50/40 transition cursor-pointer"
+                  onClick={() => onNavigateToFiles?.('cash', { site: 'Mattital Road' })}
+                  className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-teal-400 hover:bg-teal-50/50 hover:shadow-xs transition cursor-pointer"
                 >
                   <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 truncate">
                     <MapPin className="w-3 h-3 text-teal-600 shrink-0" />
                     <span className="truncate">Mattital Rd</span>
                   </div>
                   <span className="text-base font-black text-slate-900">{mattitalCount}</span>
-                  <span className="text-[10px] text-slate-400 block truncate">Mauza Mattital</span>
+                  <span className="text-[10px] text-teal-700 font-semibold block truncate">Mauza Mattital &rarr;</span>
                 </div>
 
                 <div
-                  onClick={() => {
-                    const match = cashFiles.find((f) => f.site.toLowerCase().includes('bosan'));
-                    if (match) onSelectCashFile(match);
-                  }}
-                  className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-teal-300 hover:bg-teal-50/40 transition cursor-pointer"
+                  onClick={() => onNavigateToFiles?.('cash', { site: 'Bosan Road' })}
+                  className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-teal-400 hover:bg-teal-50/50 hover:shadow-xs transition cursor-pointer"
                 >
                   <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 truncate">
                     <MapPin className="w-3 h-3 text-teal-600 shrink-0" />
                     <span className="truncate">Bosan Rd</span>
                   </div>
                   <span className="text-base font-black text-slate-900">{bosanCount}</span>
-                  <span className="text-[10px] text-slate-400 block truncate">Mauza Bosan</span>
+                  <span className="text-[10px] text-teal-700 font-semibold block truncate">Mauza Bosan &rarr;</span>
                 </div>
               </div>
             </div>

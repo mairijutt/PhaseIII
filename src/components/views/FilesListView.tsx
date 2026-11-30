@@ -46,6 +46,8 @@ interface FilesListViewProps {
   onDeleteCashFile?: (id: string) => void;
   activeSubTab?: FilesSubTab;
   onSubTabChange?: (tab: FilesSubTab) => void;
+  initialCategory?: InstallmentCategory | 'ALL';
+  initialSite?: string;
 }
 
 export type FilesSubTab = 'installment' | 'cash' | 'transfers';
@@ -69,6 +71,8 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
   onDeleteCashFile,
   activeSubTab,
   onSubTabChange,
+  initialCategory = 'ALL',
+  initialSite = 'ALL',
 }) => {
   const [internalSubTab, setInternalSubTab] = useState<FilesSubTab>(activeSubTab || 'installment');
   const subTab = activeSubTab ?? internalSubTab;
@@ -185,6 +189,7 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
         <InstallmentFilesList
           files={installmentFiles}
           fileCertificates={fileCertificates}
+          initialCategory={initialCategory}
           onSelectFile={onSelectInstallmentFile}
           onNewFile={onAddNewFile || onNewInstallmentFile || (() => {})}
           onDeleteFile={onDeleteInstallmentFile || (() => {})}
@@ -197,6 +202,7 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
         <CashFilesList
           files={cashFiles}
           fileCertificates={fileCertificates}
+          initialSite={initialSite}
           onSelectFile={onSelectCashFile}
           onNewFile={onAddNewFile || onNewCashFile || (() => {})}
           onDeleteFile={onDeleteCashFile || (() => {})}

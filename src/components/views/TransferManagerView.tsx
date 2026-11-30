@@ -35,6 +35,7 @@ interface TransferManagerViewProps {
   installmentFiles?: InstallmentFile[];
   cashFiles?: CashFile[];
   initialSelectedAppId?: string | null;
+  initialStatusFilter?: 'PENDING' | 'COMPLETED' | 'ALL';
   onSelectAppId?: (appId: string | null) => void;
   onPrintApplication: (app: TransferApplication) => void;
   onFinalizeTransfer: (
@@ -57,6 +58,7 @@ export const TransferManagerView: React.FC<TransferManagerViewProps> = ({
   installmentFiles = [],
   cashFiles = [],
   initialSelectedAppId,
+  initialStatusFilter = 'PENDING',
   onSelectAppId,
   onPrintApplication,
   onFinalizeTransfer,
@@ -65,7 +67,7 @@ export const TransferManagerView: React.FC<TransferManagerViewProps> = ({
   onCreateFileCertificate,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'PENDING' | 'COMPLETED' | 'ALL'>('PENDING');
+  const [statusFilter, setStatusFilter] = useState<'PENDING' | 'COMPLETED' | 'ALL'>(initialStatusFilter);
   const [selectedAppId, setSelectedAppId] = useState<string | null>(initialSelectedAppId || null);
   const [draftDocs, setDraftDocs] = useState<ScannedDocument[]>(() => {
     if (!initialSelectedAppId) return [];
@@ -78,6 +80,10 @@ export const TransferManagerView: React.FC<TransferManagerViewProps> = ({
   const [isDragging, setIsDragging] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setStatusFilter(initialStatusFilter);
+  }, [initialStatusFilter]);
 
   useEffect(() => {
     if (initialSelectedAppId) {

@@ -111,6 +111,8 @@ export default function App() {
   const [activeAppointmentForApp, setActiveAppointmentForApp] = useState<TransferSlotAppointment | null>(null);
   const [lockedAppToView, setLockedAppToView] = useState<TransferApplication | null>(null);
   const [selectedManagerAppId, setSelectedManagerAppId] = useState<string | null>(null);
+  const [managerStatusFilter, setManagerStatusFilter] = useState<'PENDING' | 'COMPLETED' | 'ALL'>('PENDING');
+  const [scheduleAccountFilter, setScheduleAccountFilter] = useState<string>('ALL');
   const [deedReturnTab, setDeedReturnTab] = useState<ActiveTab | null>(null);
   const [filesSubTab, setFilesSubTab] = useState<FilesSubTab>('installment');
   const [fileCertificates, setFileCertificates] = useState<FileCertificateRecord[]>([]);
@@ -186,7 +188,11 @@ export default function App() {
     }
     if (tab === 'transfer-manager') {
       setSelectedManagerAppId(null);
+      setManagerStatusFilter('PENDING');
       setDeedReturnTab(null);
+    }
+    if (tab === 'transfer-schedule') {
+      setScheduleAccountFilter('ALL');
     }
     if (tab === 'file-certificate') {
       setSelectedCertificateId(null);
@@ -665,11 +671,27 @@ export default function App() {
               }}
               onAddNewFile={() => handleOpenAddFilePage('Installment')}
               onNavigateToDeploymentHub={() => setActiveTab('settings')}
-              onNavigateToAppointments={() => setActiveTab('transfer-schedule')}
-              onNavigateToSavedDeeds={(appId) => {
+              onNavigateToAppointments={(accountId) => {
+                setScheduleAccountFilter(accountId || 'ALL');
+                setActiveTab('transfer-schedule');
+              }}
+              onNavigateToSavedDeeds={(appId, statusFilter) => {
                 setSelectedManagerAppId(appId || null);
+                setManagerStatusFilter(statusFilter || (appId ? 'ALL' : 'PENDING'));
                 setDeedReturnTab(appId ? 'dashboard' : null);
                 setActiveTab('transfer-manager');
+              }}
+              onNavigateToFiles={(subTab, options) => {
+                setFilesSubTab(subTab);
+                setCategoryFilter(options?.category ?? 'ALL');
+                setSiteFilter(options?.site ?? 'ALL');
+                setSelectedInstallmentFile(null);
+                setSelectedCashFile(null);
+                setActiveTab('files-list');
+              }}
+              onNavigateToSMSLogs={() => {
+                setSmsLogs(getSMSLogs());
+                setActiveTab('sms-logs');
               }}
               onDownloadHostingerZip={() => downloadLaravelHostingerZip(installmentFiles, cashFiles)}
             />
@@ -681,6 +703,7 @@ export default function App() {
               appointments={visibleAppointments}
               transferApplications={visibleTransferApps}
               currentUser={currentUser}
+              initialAccountFilter={scheduleAccountFilter}
               onScheduleNewSlot={() => {
                 setAppointmentToEdit(null);
                 setIsScheduleSlotOpen(true);
@@ -748,6 +771,8 @@ export default function App() {
                   fileCertificates={fileCertificates}
                   activeSubTab={filesSubTab}
                   onSubTabChange={setFilesSubTab}
+                  initialCategory={categoryFilter}
+                  initialSite={siteFilter}
                   onOpenCertificateByFileNo={handleOpenCertificateForFileNo}
                   onSelectInstallmentFile={(file) => setSelectedInstallmentFile(file)}
                   onSelectCashFile={(file) => setSelectedCashFile(file)}
@@ -873,6 +898,7 @@ export default function App() {
               installmentFiles={installmentFiles}
               cashFiles={cashFiles}
               initialSelectedAppId={selectedManagerAppId}
+              initialStatusFilter={managerStatusFilter}
               onSelectAppId={setSelectedManagerAppId}
               onPrintApplication={(app) => {
                 setApplicationToPrint(app);
