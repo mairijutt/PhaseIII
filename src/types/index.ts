@@ -240,9 +240,15 @@ export interface TransferSlotAppointment {
 
   // Essential required fields at time of booking:
   buyerName: string;
+  buyerFatherOrHusband?: string;
+  buyerCnic?: string;
   buyerPhone: string;
+  buyerAddress?: string;
   sellerName: string;
+  sellerFatherOrHusband?: string;
+  sellerCnic?: string;
   sellerPhone: string;
+  sellerAddress?: string;
 
   // File particulars selected at scheduling (editable by officer at transfer start):
   fileCategoryHint?: 'Installment' | 'Cash';

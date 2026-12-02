@@ -99,10 +99,14 @@ export const TransferApplicationView: React.FC<TransferApplicationViewProps> = (
     existingApplication?.sellerName || appointment?.sellerName || ''
   );
   const [sellerFatherOrHusband, setSellerFatherOrHusband] = useState<string>(
-    existingApplication?.sellerFatherOrHusband || ''
+    existingApplication?.sellerFatherOrHusband || appointment?.sellerFatherOrHusband || ''
   );
-  const [sellerCnic, setSellerCnic] = useState<string>(existingApplication?.sellerCnic || '');
-  const [sellerAddress, setSellerAddress] = useState<string>(existingApplication?.sellerAddress || '');
+  const [sellerCnic, setSellerCnic] = useState<string>(
+    existingApplication?.sellerCnic || appointment?.sellerCnic || ''
+  );
+  const [sellerAddress, setSellerAddress] = useState<string>(
+    existingApplication?.sellerAddress || appointment?.sellerAddress || ''
+  );
   const [sellerPhone, setSellerPhone] = useState<string>(
     existingApplication?.sellerPhone || appointment?.sellerPhone || ''
   );
@@ -128,10 +132,14 @@ export const TransferApplicationView: React.FC<TransferApplicationViewProps> = (
     existingApplication?.buyerName || appointment?.buyerName || ''
   );
   const [buyerFatherOrHusband, setBuyerFatherOrHusband] = useState<string>(
-    existingApplication?.buyerFatherOrHusband || ''
+    existingApplication?.buyerFatherOrHusband || appointment?.buyerFatherOrHusband || ''
   );
-  const [buyerCnic, setBuyerCnic] = useState<string>(existingApplication?.buyerCnic || '');
-  const [buyerAddress, setBuyerAddress] = useState<string>(existingApplication?.buyerAddress || '');
+  const [buyerCnic, setBuyerCnic] = useState<string>(
+    existingApplication?.buyerCnic || appointment?.buyerCnic || ''
+  );
+  const [buyerAddress, setBuyerAddress] = useState<string>(
+    existingApplication?.buyerAddress || appointment?.buyerAddress || ''
+  );
   const [buyerPhone, setBuyerPhone] = useState<string>(
     existingApplication?.buyerPhone || appointment?.buyerPhone || ''
   );
@@ -162,9 +170,15 @@ export const TransferApplicationView: React.FC<TransferApplicationViewProps> = (
     if (existingApplication) return;
     if (appointment) {
       if (appointment.buyerName) setBuyerName(appointment.buyerName);
+      if (appointment.buyerFatherOrHusband) setBuyerFatherOrHusband(appointment.buyerFatherOrHusband);
+      if (appointment.buyerCnic) setBuyerCnic(appointment.buyerCnic);
       if (appointment.buyerPhone) setBuyerPhone(appointment.buyerPhone);
+      if (appointment.buyerAddress) setBuyerAddress(appointment.buyerAddress);
       if (appointment.sellerName) setSellerName(appointment.sellerName);
+      if (appointment.sellerFatherOrHusband) setSellerFatherOrHusband(appointment.sellerFatherOrHusband);
+      if (appointment.sellerCnic) setSellerCnic(appointment.sellerCnic);
       if (appointment.sellerPhone) setSellerPhone(appointment.sellerPhone);
+      if (appointment.sellerAddress) setSellerAddress(appointment.sellerAddress);
       if (appointment.fileCategoryHint) setFileCategoryType(appointment.fileCategoryHint);
       if (appointment.installmentCategoryHint) setInstallmentCategory(appointment.installmentCategoryHint);
       if (appointment.installmentPlotSizeHint) setInstallmentPlotSize(appointment.installmentPlotSizeHint);
@@ -195,9 +209,15 @@ export const TransferApplicationView: React.FC<TransferApplicationViewProps> = (
       if (!preserveScheduledSeller || !appointment?.sellerName) {
         setSellerName(s.fullName);
       }
-      setSellerFatherOrHusband(s.fatherOrHusbandName || '');
-      setSellerCnic(s.cnic);
-      setSellerAddress(`${s.address}, ${s.city}`);
+      if (!preserveScheduledSeller || !appointment?.sellerFatherOrHusband) {
+        setSellerFatherOrHusband(s.fatherOrHusbandName || '');
+      }
+      if (!preserveScheduledSeller || !appointment?.sellerCnic) {
+        setSellerCnic(s.cnic);
+      }
+      if (!preserveScheduledSeller || !appointment?.sellerAddress) {
+        setSellerAddress(`${s.address}, ${s.city}`);
+      }
       if (!preserveScheduledSeller || !appointment?.sellerPhone) {
         setSellerPhone(s.phone);
       }
@@ -743,10 +763,10 @@ export const TransferApplicationView: React.FC<TransferApplicationViewProps> = (
             </label>
             <input
               type="text"
-              disabled={isLocked}
+              disabled={isFileParticularsLocked}
               value={sellerFatherOrHusband}
               onChange={(e) => setSellerFatherOrHusband(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 disabled:bg-slate-100"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
               required
             />
           </div>
@@ -757,11 +777,11 @@ export const TransferApplicationView: React.FC<TransferApplicationViewProps> = (
             </label>
             <input
               type="text"
-              disabled={isLocked}
+              disabled={isFileParticularsLocked}
               value={sellerCnic}
               onChange={(e) => setSellerCnic(e.target.value)}
               placeholder="36302-XXXXXXX-X"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 disabled:bg-slate-100"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
               required
             />
           </div>
@@ -786,10 +806,10 @@ export const TransferApplicationView: React.FC<TransferApplicationViewProps> = (
             </label>
             <input
               type="text"
-              disabled={isLocked}
+              disabled={isFileParticularsLocked}
               value={sellerAddress}
               onChange={(e) => setSellerAddress(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 disabled:bg-slate-100"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
               required
             />
           </div>
@@ -951,10 +971,10 @@ export const TransferApplicationView: React.FC<TransferApplicationViewProps> = (
             </label>
             <input
               type="text"
-              disabled={isLocked}
+              disabled={isFileParticularsLocked}
               value={buyerFatherOrHusband}
               onChange={(e) => setBuyerFatherOrHusband(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 disabled:bg-slate-100"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
               required
             />
           </div>
@@ -965,11 +985,11 @@ export const TransferApplicationView: React.FC<TransferApplicationViewProps> = (
             </label>
             <input
               type="text"
-              disabled={isLocked}
+              disabled={isFileParticularsLocked}
               value={buyerCnic}
               onChange={(e) => setBuyerCnic(e.target.value)}
               placeholder="36302-XXXXXXX-X"
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 disabled:bg-slate-100"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
               required
             />
           </div>
@@ -994,10 +1014,10 @@ export const TransferApplicationView: React.FC<TransferApplicationViewProps> = (
             </label>
             <input
               type="text"
-              disabled={isLocked}
+              disabled={isFileParticularsLocked}
               value={buyerAddress}
               onChange={(e) => setBuyerAddress(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 disabled:bg-slate-100"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
               required
             />
           </div>

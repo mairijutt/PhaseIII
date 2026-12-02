@@ -47,6 +47,8 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
   cashFiles,
   onApplicationSaved,
 }) => {
+  const isOfficer = currentUser.role === 'transfer_officer';
+
   // Counter Account
   const defaultAccount = appointment?.accountId || currentUser.accountId || 'account1';
   const [selectedAccountId, setSelectedAccountId] = useState<string>(defaultAccount);
@@ -72,9 +74,9 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
 
   // Seller Details
   const [sellerName, setSellerName] = useState<string>(appointment?.sellerName || '');
-  const [sellerFatherOrHusband, setSellerFatherOrHusband] = useState<string>('');
-  const [sellerCnic, setSellerCnic] = useState<string>('');
-  const [sellerAddress, setSellerAddress] = useState<string>('');
+  const [sellerFatherOrHusband, setSellerFatherOrHusband] = useState<string>(appointment?.sellerFatherOrHusband || '');
+  const [sellerCnic, setSellerCnic] = useState<string>(appointment?.sellerCnic || '');
+  const [sellerAddress, setSellerAddress] = useState<string>(appointment?.sellerAddress || '');
   const [sellerPhone, setSellerPhone] = useState<string>(appointment?.sellerPhone || '');
   const [sellerPhotoUrl, setSellerPhotoUrl] = useState<string>('https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80');
   const [sellerIdCardUploaded, setSellerIdCardUploaded] = useState<boolean>(true);
@@ -84,9 +86,9 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
 
   // Buyer Details
   const [buyerName, setBuyerName] = useState<string>(appointment?.buyerName || '');
-  const [buyerFatherOrHusband, setBuyerFatherOrHusband] = useState<string>('');
-  const [buyerCnic, setBuyerCnic] = useState<string>('');
-  const [buyerAddress, setBuyerAddress] = useState<string>('');
+  const [buyerFatherOrHusband, setBuyerFatherOrHusband] = useState<string>(appointment?.buyerFatherOrHusband || '');
+  const [buyerCnic, setBuyerCnic] = useState<string>(appointment?.buyerCnic || '');
+  const [buyerAddress, setBuyerAddress] = useState<string>(appointment?.buyerAddress || '');
   const [buyerPhone, setBuyerPhone] = useState<string>(appointment?.buyerPhone || '');
   const [buyerPhotoUrl, setBuyerPhotoUrl] = useState<string>('https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80');
   const [buyerIdCardUploaded, setBuyerIdCardUploaded] = useState<boolean>(true);
@@ -107,32 +109,52 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
   useEffect(() => {
     if (appointment) {
       if (appointment.buyerName) setBuyerName(appointment.buyerName);
+      if (appointment.buyerFatherOrHusband) setBuyerFatherOrHusband(appointment.buyerFatherOrHusband);
+      if (appointment.buyerCnic) setBuyerCnic(appointment.buyerCnic);
       if (appointment.buyerPhone) setBuyerPhone(appointment.buyerPhone);
+      if (appointment.buyerAddress) setBuyerAddress(appointment.buyerAddress);
       if (appointment.sellerName) setSellerName(appointment.sellerName);
+      if (appointment.sellerFatherOrHusband) setSellerFatherOrHusband(appointment.sellerFatherOrHusband);
+      if (appointment.sellerCnic) setSellerCnic(appointment.sellerCnic);
       if (appointment.sellerPhone) setSellerPhone(appointment.sellerPhone);
+      if (appointment.sellerAddress) setSellerAddress(appointment.sellerAddress);
       if (appointment.fileCategoryHint) setFileCategoryType(appointment.fileCategoryHint);
       if (appointment.fileNoHint) {
         if (appointment.fileCategoryHint === 'Cash') {
           setCashFileNo(appointment.fileNoHint);
-          triggerAutoFill(appointment.fileNoHint, 'Cash');
+          triggerAutoFill(appointment.fileNoHint, 'Cash', true);
         } else {
           setInstallmentFileNo(appointment.fileNoHint);
-          triggerAutoFill(appointment.fileNoHint, 'Installment');
+          triggerAutoFill(appointment.fileNoHint, 'Installment', true);
         }
       }
     }
   }, [appointment]);
 
   // Auto-fill logic
-  const triggerAutoFill = (fileNoValue: string, type: 'Installment' | 'Cash') => {
+  const triggerAutoFill = (
+    fileNoValue: string,
+    type: 'Installment' | 'Cash',
+    preserveScheduledSeller = false
+  ) => {
     const result = findRegisteredFileByFileNo(fileNoValue, type);
     if (result.found && result.seller) {
       const s = result.seller;
-      setSellerName(s.fullName);
-      setSellerFatherOrHusband(s.fatherOrHusbandName || '');
-      setSellerCnic(s.cnic);
-      setSellerAddress(`${s.address}, ${s.city}`);
-      setSellerPhone(s.phone);
+      if (!preserveScheduledSeller || !appointment?.sellerName) {
+        setSellerName(s.fullName);
+      }
+      if (!preserveScheduledSeller || !appointment?.sellerFatherOrHusband) {
+        setSellerFatherOrHusband(s.fatherOrHusbandName || '');
+      }
+      if (!preserveScheduledSeller || !appointment?.sellerCnic) {
+        setSellerCnic(s.cnic);
+      }
+      if (!preserveScheduledSeller || !appointment?.sellerAddress) {
+        setSellerAddress(`${s.address}, ${s.city}`);
+      }
+      if (!preserveScheduledSeller || !appointment?.sellerPhone) {
+        setSellerPhone(s.phone);
+      }
       if (result.file) setMatchedFileId(result.file.id);
 
       setAutoFillNotification(
@@ -427,9 +449,10 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
                 </label>
                 <input
                   type="text"
+                  disabled={isOfficer}
                   value={sellerName}
                   onChange={(e) => setSellerName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
                   required
                 />
               </div>
@@ -440,9 +463,10 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
                 </label>
                 <input
                   type="text"
+                  disabled={isOfficer}
                   value={sellerFatherOrHusband}
                   onChange={(e) => setSellerFatherOrHusband(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
                   required
                 />
               </div>
@@ -453,10 +477,11 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
                 </label>
                 <input
                   type="text"
+                  disabled={isOfficer}
                   value={sellerCnic}
                   onChange={(e) => setSellerCnic(e.target.value)}
                   placeholder="36302-XXXXXXX-X"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
                   required
                 />
               </div>
@@ -465,9 +490,10 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
                 <label className="block font-semibold text-slate-700 mb-1">Seller Phone <span className="text-red-500">*</span></label>
                 <input
                   type="text"
+                  disabled={isOfficer}
                   value={sellerPhone}
                   onChange={(e) => setSellerPhone(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono text-slate-900"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
                   required
                 />
               </div>
@@ -476,9 +502,10 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
                 <label className="block font-semibold text-slate-700 mb-1">Permanent Residential Address <span className="text-red-500">*</span></label>
                 <input
                   type="text"
+                  disabled={isOfficer}
                   value={sellerAddress}
                   onChange={(e) => setSellerAddress(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
                   required
                 />
               </div>
@@ -535,9 +562,10 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
                 </label>
                 <input
                   type="text"
+                  disabled={isOfficer}
                   value={buyerName}
                   onChange={(e) => setBuyerName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
                   required
                 />
               </div>
@@ -548,9 +576,10 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
                 </label>
                 <input
                   type="text"
+                  disabled={isOfficer}
                   value={buyerFatherOrHusband}
                   onChange={(e) => setBuyerFatherOrHusband(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
                   required
                 />
               </div>
@@ -561,10 +590,11 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
                 </label>
                 <input
                   type="text"
+                  disabled={isOfficer}
                   value={buyerCnic}
                   onChange={(e) => setBuyerCnic(e.target.value)}
                   placeholder="36302-XXXXXXX-X"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
                   required
                 />
               </div>
@@ -573,9 +603,10 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
                 <label className="block font-semibold text-slate-700 mb-1">Buyer Phone <span className="text-red-500">*</span></label>
                 <input
                   type="text"
+                  disabled={isOfficer}
                   value={buyerPhone}
                   onChange={(e) => setBuyerPhone(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono text-slate-900"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
                   required
                 />
               </div>
@@ -584,9 +615,10 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
                 <label className="block font-semibold text-slate-700 mb-1">Permanent Address <span className="text-red-500">*</span></label>
                 <input
                   type="text"
+                  disabled={isOfficer}
                   value={buyerAddress}
                   onChange={(e) => setBuyerAddress(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
                   required
                 />
               </div>

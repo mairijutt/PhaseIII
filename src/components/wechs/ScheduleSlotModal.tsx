@@ -68,11 +68,17 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
   const [cashMozajatHint, setCashMozajatHint] = useState<string>('Mauza Bosan');
   const [fileNoHint, setFileNoHint] = useState<string>('');
 
-  // Seller and Buyer name and phone number
+  // Seller and Buyer particulars (Name, Father/Husband Name, Phone, ID Card No., Address)
   const [sellerName, setSellerName] = useState<string>('');
+  const [sellerFatherOrHusband, setSellerFatherOrHusband] = useState<string>('');
   const [sellerPhone, setSellerPhone] = useState<string>('');
+  const [sellerCnic, setSellerCnic] = useState<string>('');
+  const [sellerAddress, setSellerAddress] = useState<string>('');
   const [buyerName, setBuyerName] = useState<string>('');
+  const [buyerFatherOrHusband, setBuyerFatherOrHusband] = useState<string>('');
   const [buyerPhone, setBuyerPhone] = useState<string>('');
+  const [buyerCnic, setBuyerCnic] = useState<string>('');
+  const [buyerAddress, setBuyerAddress] = useState<string>('');
 
   const [resendSmsOnUpdate, setResendSmsOnUpdate] = useState<boolean>(false);
   const [installmentFiles, setInstallmentFiles] = useState<InstallmentFile[]>([]);
@@ -80,6 +86,14 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
   const [formError, setFormError] = useState<string | null>(null);
 
   const [isSendingSMS, setIsSendingSMS] = useState<boolean>(false);
+
+  const formatOwnerAddress = (address?: string, city?: string) => {
+    const cleanAddr = (address || '').trim();
+    const cleanCity = (city || '').trim();
+    if (!cleanAddr) return cleanCity;
+    if (!cleanCity || cleanAddr.toLowerCase().includes(cleanCity.toLowerCase())) return cleanAddr;
+    return `${cleanAddr}, ${cleanCity}`;
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -92,9 +106,15 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
       setSlotDate(editingAppointment.slotDate || new Date().toISOString().split('T')[0]);
       setSlotTime(editingAppointment.slotTime || '10:15 AM');
       setBuyerName(editingAppointment.buyerName || '');
+      setBuyerFatherOrHusband(editingAppointment.buyerFatherOrHusband || '');
       setBuyerPhone(editingAppointment.buyerPhone || '');
+      setBuyerCnic(editingAppointment.buyerCnic || '');
+      setBuyerAddress(editingAppointment.buyerAddress || '');
       setSellerName(editingAppointment.sellerName || '');
+      setSellerFatherOrHusband(editingAppointment.sellerFatherOrHusband || '');
       setSellerPhone(editingAppointment.sellerPhone || '');
+      setSellerCnic(editingAppointment.sellerCnic || '');
+      setSellerAddress(editingAppointment.sellerAddress || '');
       setFileCategoryHint(editingAppointment.fileCategoryHint || 'Installment');
       setInstallmentCategoryHint(editingAppointment.installmentCategoryHint || 'Wapda');
       setInstallmentPlotSizeHint(editingAppointment.installmentPlotSizeHint || 'A20');
@@ -111,9 +131,15 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
       setSlotDate(new Date().toISOString().split('T')[0]);
       setSlotTime('10:15 AM');
       setBuyerName('');
+      setBuyerFatherOrHusband('');
       setBuyerPhone('');
+      setBuyerCnic('');
+      setBuyerAddress('');
       setSellerName('');
+      setSellerFatherOrHusband('');
       setSellerPhone('');
+      setSellerCnic('');
+      setSellerAddress('');
       setFileCategoryHint('Installment');
       setInstallmentCategoryHint('Wapda');
       setInstallmentPlotSizeHint('A20');
@@ -154,7 +180,10 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
       setInstallmentCategoryHint(instMatch.category);
       setInstallmentPlotSizeHint(instMatch.size);
       setSellerName(instMatch.currentOwner.fullName || '');
+      setSellerFatherOrHusband(instMatch.currentOwner.fatherOrHusbandName || '');
       setSellerPhone(instMatch.currentOwner.phone || '');
+      setSellerCnic(instMatch.currentOwner.cnic || '');
+      setSellerAddress(formatOwnerAddress(instMatch.currentOwner.address, instMatch.currentOwner.city));
       return;
     }
 
@@ -164,7 +193,10 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
       setCashSiteHint(cashMatch.site);
       setCashMozajatHint(cashMatch.mozajat || 'Mauza Bosan');
       setSellerName(cashMatch.currentOwner.fullName || '');
+      setSellerFatherOrHusband(cashMatch.currentOwner.fatherOrHusbandName || '');
       setSellerPhone(cashMatch.currentOwner.phone || '');
+      setSellerCnic(cashMatch.currentOwner.cnic || '');
+      setSellerAddress(formatOwnerAddress(cashMatch.currentOwner.address, cashMatch.currentOwner.city));
     }
   };
 
@@ -181,8 +213,21 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
       return;
     }
 
-    if (!sellerName.trim() || !sellerPhone.trim() || !buyerName.trim() || !buyerPhone.trim()) {
-      setFormError('Please fill in Seller Name, Seller Phone, Buyer Name, and Buyer Phone.');
+    if (
+      !sellerName.trim() ||
+      !sellerFatherOrHusband.trim() ||
+      !sellerPhone.trim() ||
+      !sellerCnic.trim() ||
+      !sellerAddress.trim() ||
+      !buyerName.trim() ||
+      !buyerFatherOrHusband.trim() ||
+      !buyerPhone.trim() ||
+      !buyerCnic.trim() ||
+      !buyerAddress.trim()
+    ) {
+      setFormError(
+        'Please fill in Name, Father / Husband Name, Phone, ID Card No. (CNIC), and Address for both Seller and Buyer.'
+      );
       return;
     }
 
@@ -200,9 +245,15 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
         accountName: `${selectedOfficer.accountNumber} (${selectedOfficer.counterName})`,
         officerName: selectedOfficer.officerName,
         buyerName: buyerName.trim(),
+        buyerFatherOrHusband: buyerFatherOrHusband.trim(),
         buyerPhone: buyerPhone.trim(),
+        buyerCnic: buyerCnic.trim(),
+        buyerAddress: buyerAddress.trim(),
         sellerName: sellerName.trim(),
+        sellerFatherOrHusband: sellerFatherOrHusband.trim(),
         sellerPhone: sellerPhone.trim(),
+        sellerCnic: sellerCnic.trim(),
+        sellerAddress: sellerAddress.trim(),
         fileCategoryHint,
         installmentCategoryHint: fileCategoryHint === 'Installment' ? installmentCategoryHint : undefined,
         installmentPlotSizeHint: fileCategoryHint === 'Installment' ? installmentPlotSizeHint : undefined,
@@ -242,9 +293,15 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
       accountName: `${selectedOfficer.accountNumber} (${selectedOfficer.counterName})`,
       officerName: selectedOfficer.officerName,
       buyerName: buyerName.trim(),
+      buyerFatherOrHusband: buyerFatherOrHusband.trim(),
       buyerPhone: buyerPhone.trim(),
+      buyerCnic: buyerCnic.trim(),
+      buyerAddress: buyerAddress.trim(),
       sellerName: sellerName.trim(),
+      sellerFatherOrHusband: sellerFatherOrHusband.trim(),
       sellerPhone: sellerPhone.trim(),
+      sellerCnic: sellerCnic.trim(),
+      sellerAddress: sellerAddress.trim(),
       fileCategoryHint,
       installmentCategoryHint: fileCategoryHint === 'Installment' ? installmentCategoryHint : undefined,
       installmentPlotSizeHint: fileCategoryHint === 'Installment' ? installmentPlotSizeHint : undefined,
@@ -563,7 +620,21 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Seller Mobile Number <span className="text-red-500">*</span>
+                  Father / Husband Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={sellerFatherOrHusband}
+                  onChange={(e) => setSellerFatherOrHusband(e.target.value)}
+                  placeholder="e.g. S/O Haji Mehmood Alam"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:border-amber-500"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Phone Number <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -571,6 +642,34 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
                   onChange={(e) => setSellerPhone(e.target.value)}
                   placeholder="0300-7654321"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-none focus:border-amber-500"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  ID Card No. (CNIC) <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={sellerCnic}
+                  onChange={(e) => setSellerCnic(e.target.value)}
+                  placeholder="36302-1234567-1"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-none focus:border-amber-500"
+                  required
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Address <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={sellerAddress}
+                  onChange={(e) => setSellerAddress(e.target.value)}
+                  placeholder="e.g. House # 42, WAPDA Colony, Northern Bypass, Multan"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:border-amber-500"
                   required
                 />
               </div>
@@ -601,7 +700,21 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
 
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Buyer Mobile Number <span className="text-red-500">*</span>
+                  Father / Husband Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={buyerFatherOrHusband}
+                  onChange={(e) => setBuyerFatherOrHusband(e.target.value)}
+                  placeholder="e.g. S/O Asif Ali"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:border-emerald-500"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Phone Number <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -609,6 +722,34 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
                   onChange={(e) => setBuyerPhone(e.target.value)}
                   placeholder="0300-1234567"
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  ID Card No. (CNIC) <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={buyerCnic}
+                  onChange={(e) => setBuyerCnic(e.target.value)}
+                  placeholder="36302-9876543-1"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
+                  required
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Address <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={buyerAddress}
+                  onChange={(e) => setBuyerAddress(e.target.value)}
+                  placeholder="e.g. Street # 5, Gulgasht Colony, Multan"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:border-emerald-500"
                   required
                 />
               </div>

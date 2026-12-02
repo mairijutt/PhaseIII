@@ -60,8 +60,14 @@ export const TransferSlotsList: React.FC<TransferSlotsListProps> = ({
       apt.tokenNumber.toLowerCase().includes(term) ||
       apt.buyerName.toLowerCase().includes(term) ||
       apt.buyerPhone.toLowerCase().includes(term) ||
+      (apt.buyerCnic && apt.buyerCnic.toLowerCase().includes(term)) ||
+      (apt.buyerFatherOrHusband && apt.buyerFatherOrHusband.toLowerCase().includes(term)) ||
+      (apt.buyerAddress && apt.buyerAddress.toLowerCase().includes(term)) ||
       apt.sellerName.toLowerCase().includes(term) ||
       apt.sellerPhone.toLowerCase().includes(term) ||
+      (apt.sellerCnic && apt.sellerCnic.toLowerCase().includes(term)) ||
+      (apt.sellerFatherOrHusband && apt.sellerFatherOrHusband.toLowerCase().includes(term)) ||
+      (apt.sellerAddress && apt.sellerAddress.toLowerCase().includes(term)) ||
       (apt.fileNoHint && apt.fileNoHint.toLowerCase().includes(term));
 
     const matchesAccount =
@@ -170,7 +176,7 @@ export const TransferSlotsList: React.FC<TransferSlotsListProps> = ({
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search by Buyer Name, Phone, Seller Name, or Token #..."
+              placeholder="Search by Buyer/Seller Name, Phone, CNIC, File #, or Token #..."
               className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
             />
           </div>
@@ -283,18 +289,44 @@ export const TransferSlotsList: React.FC<TransferSlotsListProps> = ({
 
                     <td className="py-3.5 px-4">
                       <div className="font-bold text-slate-900">{apt.buyerName}</div>
-                      <div className="text-[11px] text-slate-600 font-mono flex items-center gap-1">
+                      {apt.buyerFatherOrHusband && (
+                        <div className="text-[11px] text-slate-500">{apt.buyerFatherOrHusband}</div>
+                      )}
+                      <div className="text-[11px] text-slate-600 font-mono flex items-center gap-1 mt-0.5">
                         <Phone className="w-3 h-3 text-slate-400" />
                         {apt.buyerPhone}
                       </div>
+                      {apt.buyerCnic && (
+                        <div className="text-[11px] text-slate-600 font-mono">
+                          CNIC: {apt.buyerCnic}
+                        </div>
+                      )}
+                      {apt.buyerAddress && (
+                        <div className="text-[10px] text-slate-500 max-w-[200px] truncate" title={apt.buyerAddress}>
+                          {apt.buyerAddress}
+                        </div>
+                      )}
                     </td>
 
                     <td className="py-3.5 px-4">
                       <div className="font-bold text-slate-900">{apt.sellerName}</div>
-                      <div className="text-[11px] text-slate-600 font-mono flex items-center gap-1">
+                      {apt.sellerFatherOrHusband && (
+                        <div className="text-[11px] text-slate-500">{apt.sellerFatherOrHusband}</div>
+                      )}
+                      <div className="text-[11px] text-slate-600 font-mono flex items-center gap-1 mt-0.5">
                         <Phone className="w-3 h-3 text-slate-400" />
                         {apt.sellerPhone}
                       </div>
+                      {apt.sellerCnic && (
+                        <div className="text-[11px] text-slate-600 font-mono">
+                          CNIC: {apt.sellerCnic}
+                        </div>
+                      )}
+                      {apt.sellerAddress && (
+                        <div className="text-[10px] text-slate-500 max-w-[200px] truncate" title={apt.sellerAddress}>
+                          {apt.sellerAddress}
+                        </div>
+                      )}
                     </td>
 
                     <td className="py-3.5 px-4">
