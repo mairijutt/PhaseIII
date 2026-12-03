@@ -81,11 +81,46 @@ jobs:
           echo "::add-mask::$ftp_server"
           printf 'server=%s\n' "$ftp_server" >> "$GITHUB_OUTPUT"
 
+      - name: Resolve Hostinger FTPS hostname
+        id: ftps
+        if: github.ref == 'refs/heads/main'
+        env:
+          FTP_SERVER: ${{ steps.deployment.outputs.server }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { reverse, lookup } from 'node:dns/promises';
+          import { isIP } from 'node:net';
+          import { appendFileSync } from 'node:fs';
+
+          const target = process.env.FTP_SERVER;
+          let server = target;
+          if (isIP(target)) {
+            server = undefined;
+            const names = await reverse(target).catch(() => []);
+            for (const name of names) {
+              const candidate = name.toLowerCase().replace(/\.$/, '');
+              if (!/^[a-z0-9-]+\.hstgr\.io$/.test(candidate)) continue;
+              const addresses = await lookup(candidate, { all: true }).catch(() => []);
+              if (addresses.some(({ address }) => address === target)) {
+                server = candidate;
+                break;
+              }
+            }
+            if (!server) {
+              console.error('::error::Could not find a matching Hostinger FTPS hostname. Set HOSTINGER_FTP_SERVER to the server hostname ending in .hstgr.io from hPanel.');
+              process.exit(1);
+            }
+            console.log('Resolved the FTP IP to its matching Hostinger hostname.');
+          }
+          console.log(`::add-mask::${server}`);
+          appendFileSync(process.env.GITHUB_OUTPUT, `server=${server}\n`);
+          NODE
+
       - name: Upload to Hostinger over FTPS
         if: github.ref == 'refs/heads/main'
         uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with:
-          server: ${{ steps.deployment.outputs.server }}
+          server: ${{ steps.ftps.outputs.server }}
           username: ${{ secrets.HOSTINGER_FTP_USERNAME }}
           password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
           server-dir: ${{ secrets.HOSTINGER_FTP_SERVER_DIR }}
