@@ -97,8 +97,9 @@ jobs:
           if (isIP(target)) {
             server = undefined;
             const names = await reverse(target).catch(() => []);
+            if (names.length === 0) console.log('The FTP IP has no reverse DNS hostname.');
             for (const name of names) {
-              const candidate = name.toLowerCase().replace(/\.$/, '');
+              const candidate = name.toLowerCase().replace(/\.$/, '').replace(/\.main-hosting\.eu$/, '.hstgr.io');
               if (!/^[a-z0-9-]+\.hstgr\.io$/.test(candidate)) continue;
               const addresses = await lookup(candidate, { all: true }).catch(() => []);
               if (addresses.some(({ address }) => address === target)) {
