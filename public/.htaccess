@@ -1,0 +1,27 @@
+# Serve Vite's production entry point instead of Hostinger's default.php.
+DirectoryIndex index.html
+Options -Indexes -MultiViews
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Keep real files and directories accessible. Missing assets should return 404.
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+    RewriteRule ^assets/ - [L]
+
+    # Support direct visits and refreshes on client-side routes.
+    RewriteRule ^ index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    <Files "index.html">
+        Header set Cache-Control "no-cache, max-age=0, must-revalidate"
+    </Files>
+</IfModule>
+
+# The FTP action uses this file to track previous deployments.
+<Files ".ftp-deploy-sync-state.json">
+    Require all denied
+</Files>
