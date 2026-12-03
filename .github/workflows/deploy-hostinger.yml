@@ -1,0 +1,89 @@
+name: Deploy to Hostinger
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Finish an upload before starting another deployment.
+concurrency:
+  group: hostinger-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    name: Build and deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: '1.4.5'
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check TypeScript
+        run: bun run lint
+
+      - name: Build production files
+        run: bun run build
+
+      - name: Check deployment configuration
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          HOSTINGER_FTP_SERVER: ${{ secrets.HOSTINGER_FTP_SERVER }}
+          HOSTINGER_FTP_USERNAME: ${{ secrets.HOSTINGER_FTP_USERNAME }}
+          HOSTINGER_FTP_PASSWORD: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          HOSTINGER_FTP_SERVER_DIR: ${{ secrets.HOSTINGER_FTP_SERVER_DIR }}
+        run: |
+          missing=0
+          for name in HOSTINGER_FTP_SERVER HOSTINGER_FTP_USERNAME HOSTINGER_FTP_PASSWORD HOSTINGER_FTP_SERVER_DIR; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::$name is missing. Add it under Settings > Secrets and variables > Actions."
+              missing=1
+            fi
+          done
+          if [[ "$missing" == 1 ]]; then
+            exit 1
+          fi
+          if [[ "$HOSTINGER_FTP_SERVER" == *"://"* ]]; then
+            echo "::error::HOSTINGER_FTP_SERVER must contain only the FTP hostname, without a protocol prefix."
+            exit 1
+          fi
+          if [[ "$HOSTINGER_FTP_SERVER_DIR" != */ || "$HOSTINGER_FTP_SERVER_DIR" == / ]]; then
+            echo "::error::HOSTINGER_FTP_SERVER_DIR must point to this website's folder and end with /. Use ./ only for an FTP account restricted to the website's public_html folder."
+            exit 1
+          fi
+
+      - name: Upload to Hostinger over FTPS
+        if: github.ref == 'refs/heads/main'
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
+        with:
+          server: ${{ secrets.HOSTINGER_FTP_SERVER }}
+          username: ${{ secrets.HOSTINGER_FTP_USERNAME }}
+          password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          server-dir: ${{ secrets.HOSTINGER_FTP_SERVER_DIR }}
+          port: ${{ vars.HOSTINGER_FTP_PORT || '21' }}
+          protocol: ftps
+          security: strict
+          local-dir: ./dist/
+          dangerous-clean-slate: false
