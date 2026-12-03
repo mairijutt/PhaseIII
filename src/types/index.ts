@@ -173,7 +173,7 @@ export interface SystemUser {
 }
 
 export interface TransferOfficerAccount {
-  id: string; // 'account1', 'account2', ..., 'account6'
+  id: string; // 'account1' | 'account2'
   accountKey: string; // 'account1'
   accountNumber: string; // 'Account 1'
   counterName: string; // 'Counter A'
@@ -234,7 +234,7 @@ export interface TransferSlotAppointment {
   tokenNumber: string; // e.g. "WECHS-TKN-0041"
   slotDate: string; // YYYY-MM-DD
   slotTime: string; // e.g. "10:30 AM"
-  accountId: string; // 'account1' to 'account6'
+  accountId: string; // 'account1' or 'account2'
   accountName: string; // 'Account 1 (Counter A)'
   officerName: string;
 

@@ -66,11 +66,8 @@ export const CashFileModal: React.FC<CashFileModalProps> = ({
   // Auto file number generation when site changes for new files
   useEffect(() => {
     if (!initialFile) {
-      let prefix = 'CF-BOS';
-      if (site.toLowerCase().includes('khanewal')) prefix = 'CF-KHW';
-      else if (site.toLowerCase().includes('mattital') || site.toLowerCase().includes('matttal')) prefix = 'CF-MAT';
       const randNum = Math.floor(100 + Math.random() * 900);
-      setFileNo(`${prefix}-0${randNum}`);
+      setFileNo(`No.WECHSM/Phase-III/${randNum}`);
       setReceiptNo(`CRCP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
     }
   }, [site, initialFile]);

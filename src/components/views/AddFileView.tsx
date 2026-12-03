@@ -24,6 +24,16 @@ import {
   UserSession,
   ScannedDocument
 } from '../../types';
+import {
+  CASH_FILE_NO_PREFIX,
+  INSTALLMENT_FILE_NO_PREFIX,
+  INSTALLMENT_FILE_NO_MIDDLE,
+  buildCashFileNo,
+  buildInstallmentFileNo,
+  getPlotSizeLetter,
+  parseCashFileNo,
+  parseInstallmentFileNo,
+} from '../../utils/fileNo';
 
 interface AddFileViewProps {
   currentUser: UserSession;
@@ -48,7 +58,9 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
   const [installmentCategory, setInstallmentCategory] = useState<InstallmentCategory>('Wapda');
   // Dropdown 2: A20, B10, C7, D5
   const [installmentSize, setInstallmentSize] = useState<PlotSize>('A20');
-  const [installmentFileNo, setInstallmentFileNo] = useState('');
+  const [installmentRegNo, setInstallmentRegNo] = useState(() =>
+    String(Math.floor(1000 + Math.random() * 9000))
+  );
 
   // If Cash File:
   // Dropdown 1: Site -> Khanewal Road, Mattital Road, Bosan Road
@@ -57,8 +69,12 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
   const [cashMozajat, setCashMozajat] = useState('Mauza Durana Langana');
   // Dropdown 3: Size
   const [cashSizeDesc, setCashSizeDesc] = useState<PlotSize>('B10');
-  const [cashFileNo, setCashFileNo] = useState('');
-  const [khasraNo, setKhasraNo] = useState('');
+  const [cashEndNo, setCashEndNo] = useState(() =>
+    String(Math.floor(100 + Math.random() * 900))
+  );
+  const [khasraNo, setKhasraNo] = useState(
+    () => `${Math.floor(100 + Math.random() * 400)}/${Math.floor(1 + Math.random() * 9)}`
+  );
 
   // Owner Details
   const [fullName, setFullName] = useState('');
@@ -79,23 +95,8 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Auto-generate suggested file and membership numbers
-  useEffect(() => {
-    const randomSuffix = Math.floor(100 + Math.random() * 900);
-    if (fileCategoryType === 'Installment') {
-      const catPrefix = 
-        installmentCategory === 'Wapda' ? 'WPD' :
-        installmentCategory === 'Mapco' ? 'MEP' :
-        installmentCategory === 'Govt' ? 'GVT' : 'GP';
-      setInstallmentFileNo(`${catPrefix}-${installmentSize}-${randomSuffix}`);
-    } else {
-      const sitePrefix = 
-        cashSite.includes('Khanewal') ? 'KHW' :
-        cashSite.includes('Mattital') || cashSite.includes('Matttal') ? 'MTT' : 'BOS';
-      setCashFileNo(`CF-${sitePrefix}-${randomSuffix}`);
-      setKhasraNo(`${Math.floor(100 + Math.random() * 400)}/${Math.floor(1 + Math.random() * 9)}`);
-    }
-  }, [fileCategoryType, installmentCategory, installmentSize, cashSite]);
+  const installmentFileNo = buildInstallmentFileNo(installmentRegNo, installmentSize);
+  const cashFileNo = buildCashFileNo(cashEndNo);
 
   // Handle default Mozajat based on selected road site
   useEffect(() => {
@@ -186,10 +187,13 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
     const todayStr = new Date().toISOString().split('T')[0];
 
     if (fileCategoryType === 'Installment') {
-      const sizeDetails = PLOT_SIZE_CONFIG[installmentSize];
+      if (!installmentRegNo.trim()) {
+        alert('Please enter the Registration Number for the Installment file.');
+        return;
+      }
       const newInstFile: InstallmentFile = {
         id: `inst-${Date.now()}`,
-        fileNo: installmentFileNo.trim() || `WPD-${installmentSize}-${Math.floor(100 + Math.random() * 900)}`,
+        fileNo: installmentFileNo,
         membershipNo: '',
         category: installmentCategory,
         size: installmentSize,
@@ -219,10 +223,14 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
 
       onSaveInstallment(newInstFile);
     } else {
+      if (!cashEndNo.trim()) {
+        alert('Please enter the File Number for the Cash file.');
+        return;
+      }
       const sizeDetails = PLOT_SIZE_CONFIG[cashSizeDesc];
       const newCashFile: CashFile = {
         id: `cash-${Date.now()}`,
-        fileNo: cashFileNo.trim() || `CF-BOS-${Math.floor(100 + Math.random() * 900)}`,
+        fileNo: cashFileNo,
         site: cashSite,
         mozajat: cashMozajat.trim() || 'Mauza Bosan',
         khasraNo: khasraNo.trim(),
@@ -435,7 +443,7 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
                 Installment File Specifications: Quota &amp; Size
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Dropdown 1: Quota Category */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -463,26 +471,47 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
                     onChange={(e) => setInstallmentSize(e.target.value as PlotSize)}
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#0B256B]/20 focus:border-[#0B256B]"
                   >
-                    <option value="A20">A20 — 1 Kanal (20 Marla, 50x90)</option>
-                    <option value="B10">B10 — 10 Marla (35x65)</option>
-                    <option value="C7">C7 — 7 Marla (30x52.5)</option>
-                    <option value="D5">D5 — 5 Marla (25x45)</option>
+                    <option value="A20">A — 1 Kanal (20 Marla, 50x90)</option>
+                    <option value="B10">B — 10 Marla (35x65)</option>
+                    <option value="C7">C — 7 Marla (30x52.5)</option>
+                    <option value="D5">D — 5 Marla (25x45)</option>
                   </select>
                 </div>
 
-                {/* Auto-suggested File No */}
-                <div>
+                {/* Structured Registration / File No */}
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    File No <span className="text-red-500">*</span>
+                    File / Reg No <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    value={installmentFileNo}
-                    onChange={(e) => setInstallmentFileNo(e.target.value)}
-                    placeholder="e.g. WPD-A20-0145"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#0B256B]/20 focus:border-[#0B256B]"
-                    required
-                  />
+                  <div className="flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#0B256B]/20 focus-within:border-[#0B256B]">
+                    <span className="px-2.5 py-2 bg-slate-100 border-r border-slate-200 font-mono text-[11px] font-bold text-slate-600 select-none shrink-0">
+                      {INSTALLMENT_FILE_NO_PREFIX}
+                    </span>
+                    <input
+                      type="text"
+                      value={installmentRegNo}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val.toUpperCase().includes('NO.WECHSM/APPLICATION/REG.NO:')) {
+                          const parsed = parseInstallmentFileNo(val);
+                          setInstallmentRegNo(parsed.regNo);
+                          if (parsed.size) setInstallmentSize(parsed.size);
+                        } else {
+                          setInstallmentRegNo(val);
+                        }
+                      }}
+                      placeholder="1961"
+                      className="min-w-[68px] w-full px-2.5 py-2 text-xs font-mono font-black text-slate-900 bg-white focus:outline-hidden"
+                      required
+                    />
+                    <span className="px-2.5 py-2 bg-slate-100 border-l border-slate-200 font-mono text-[11px] font-black text-[#0B256B] select-none shrink-0">
+                      {INSTALLMENT_FILE_NO_MIDDLE}
+                      {getPlotSizeLetter(installmentSize)}
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-slate-500 font-mono mt-1">
+                    Final File No: <strong className="text-slate-800">{installmentFileNo}</strong>
+                  </div>
                 </div>
               </div>
             </div>
@@ -496,7 +525,7 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
                 Cash File Specifications: Site &amp; Mozajat
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 {/* Dropdown 1: Road Site */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -538,26 +567,41 @@ export const AddFileView: React.FC<AddFileViewProps> = ({
                     onChange={(e) => setCashSizeDesc(e.target.value as PlotSize)}
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#0B256B]/20 focus:border-[#0B256B]"
                   >
-                    <option value="A20">A20 — 1 Kanal (20 Marla)</option>
-                    <option value="B10">B10 — 10 Marla</option>
-                    <option value="C7">C7 — 7 Marla</option>
-                    <option value="D5">D5 — 5 Marla</option>
+                    <option value="A20">A — 1 Kanal (20 Marla)</option>
+                    <option value="B10">B — 10 Marla</option>
+                    <option value="C7">C — 7 Marla</option>
+                    <option value="D5">D — 5 Marla</option>
                   </select>
                 </div>
 
-                {/* Khasra No & File No */}
-                <div>
+                {/* Structured Cash File No */}
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Cash File No <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    value={cashFileNo}
-                    onChange={(e) => setCashFileNo(e.target.value)}
-                    placeholder="e.g. CF-BOS-049"
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#0B256B]/20 focus:border-[#0B256B]"
-                    required
-                  />
+                  <div className="flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#0B256B]/20 focus-within:border-[#0B256B]">
+                    <span className="px-2.5 py-2 bg-slate-100 border-r border-slate-200 font-mono text-[11px] font-bold text-slate-600 select-none shrink-0">
+                      {CASH_FILE_NO_PREFIX}
+                    </span>
+                    <input
+                      type="text"
+                      value={cashEndNo}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val.toUpperCase().includes('NO.WECHSM/PHASE-III/')) {
+                          setCashEndNo(parseCashFileNo(val).endNo);
+                        } else {
+                          setCashEndNo(val);
+                        }
+                      }}
+                      placeholder="123"
+                      className="min-w-[68px] w-full px-2.5 py-2 text-xs font-mono font-black text-slate-900 bg-white focus:outline-hidden"
+                      required
+                    />
+                  </div>
+                  <div className="text-[10px] text-slate-500 font-mono mt-1">
+                    Final File No: <strong className="text-slate-800">{cashFileNo}</strong>
+                  </div>
                 </div>
               </div>
 

@@ -38,17 +38,10 @@ export const InstallmentFileModal: React.FC<InstallmentFileModalProps> = ({
   // Auto-generate file prefix on category or size change if new file
   useEffect(() => {
     if (!initialFile) {
-      const catCode =
-        category === 'Wapda'
-          ? 'WPD'
-          : category === 'Mapco'
-          ? 'MPC'
-          : category === 'Govt'
-          ? 'GVT'
-          : 'GP';
-      const randNum = Math.floor(100 + Math.random() * 900);
-      setFileNo(`${catCode}-${size}-0${randNum}`);
-      setMembershipNo(`MS-${catCode}-${Math.floor(1000 + Math.random() * 9000)}`);
+      const sizeLetter = size === 'A20' ? 'A' : size === 'B10' ? 'B' : size === 'C7' ? 'C' : 'D';
+      const randNum = Math.floor(1000 + Math.random() * 9000);
+      setFileNo(`No.WECHSM/Application/Reg.NO:${randNum}-WAPDA-${sizeLetter}`);
+      setMembershipNo('');
     }
   }, [category, size, initialFile]);
 

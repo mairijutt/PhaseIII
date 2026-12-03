@@ -11,6 +11,16 @@ import {
 import { OFFICER_ACCOUNTS } from '../../data/initialData';
 import { sendTransferSlotSMS } from '../../services/smsService';
 import { getInstallmentFiles, getCashFiles } from '../../services/storageService';
+import {
+  CASH_FILE_NO_PREFIX,
+  INSTALLMENT_FILE_NO_PREFIX,
+  INSTALLMENT_FILE_NO_MIDDLE,
+  buildCashFileNo,
+  buildInstallmentFileNo,
+  getPlotSizeLetter,
+  parseCashFileNo,
+  parseInstallmentFileNo,
+} from '../../utils/fileNo';
 
 interface ScheduleSlotModalProps {
   isOpen: boolean;
@@ -32,6 +42,10 @@ const DEFAULT_TIME_SLOTS = [
   '03:45 PM',
 ];
 
+const SCHEDULABLE_OFFICER_ACCOUNTS = OFFICER_ACCOUNTS.filter(
+  (acc) => acc.id === 'account1' || acc.id === 'account2'
+);
+
 export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
   isOpen,
   onClose,
@@ -42,7 +56,7 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
 }) => {
   // Account allocation:
   // If transfer_officer: default to his own account
-  // If super_admin or admin: can choose between account1 .. account6
+  // If super_admin or admin: can choose between account1 and account2
   const defaultAccount =
     currentUser.role === 'transfer_officer' && currentUser.accountId
       ? currentUser.accountId
@@ -66,7 +80,7 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
   const [installmentPlotSizeHint, setInstallmentPlotSizeHint] = useState<PlotSize>('A20');
   const [cashSiteHint, setCashSiteHint] = useState<string>('Bosan Road');
   const [cashMozajatHint, setCashMozajatHint] = useState<string>('Mauza Bosan');
-  const [fileNoHint, setFileNoHint] = useState<string>('');
+  const [fileNumberPart, setFileNumberPart] = useState<string>('');
 
   // Seller and Buyer particulars (Name, Father/Husband Name, Phone, ID Card No., Address)
   const [sellerName, setSellerName] = useState<string>('');
@@ -95,6 +109,13 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
     return `${cleanAddr}, ${cleanCity}`;
   };
 
+  const fileNoHint = useMemo(() => {
+    if (!fileNumberPart.trim()) return '';
+    return fileCategoryHint === 'Cash'
+      ? buildCashFileNo(fileNumberPart)
+      : buildInstallmentFileNo(fileNumberPart, installmentPlotSizeHint);
+  }, [fileNumberPart, fileCategoryHint, installmentPlotSizeHint]);
+
   useEffect(() => {
     if (!isOpen) return;
     setInstallmentFiles(getInstallmentFiles());
@@ -102,7 +123,17 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
     setFormError(null);
 
     if (editingAppointment) {
-      setSelectedAccountId(editingAppointment.accountId || 'account1');
+      const cat = editingAppointment.fileCategoryHint || 'Installment';
+      const isSchedulableAcc = SCHEDULABLE_OFFICER_ACCOUNTS.some(
+        (acc) => acc.id === editingAppointment.accountId
+      );
+      setSelectedAccountId(
+        currentUser.role === 'transfer_officer' && currentUser.accountId
+          ? currentUser.accountId
+          : isSchedulableAcc
+          ? editingAppointment.accountId
+          : 'account1'
+      );
       setSlotDate(editingAppointment.slotDate || new Date().toISOString().split('T')[0]);
       setSlotTime(editingAppointment.slotTime || '10:15 AM');
       setBuyerName(editingAppointment.buyerName || '');
@@ -115,12 +146,20 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
       setSellerPhone(editingAppointment.sellerPhone || '');
       setSellerCnic(editingAppointment.sellerCnic || '');
       setSellerAddress(editingAppointment.sellerAddress || '');
-      setFileCategoryHint(editingAppointment.fileCategoryHint || 'Installment');
+      setFileCategoryHint(cat);
       setInstallmentCategoryHint(editingAppointment.installmentCategoryHint || 'Wapda');
-      setInstallmentPlotSizeHint(editingAppointment.installmentPlotSizeHint || 'A20');
-      setCashSiteHint(editingAppointment.cashSiteHint || 'Bosan Road');
-      setCashMozajatHint(editingAppointment.cashMozajatHint || 'Mauza Bosan');
-      setFileNoHint(editingAppointment.fileNoHint || '');
+      if (cat === 'Cash') {
+        setInstallmentPlotSizeHint(editingAppointment.installmentPlotSizeHint || 'A20');
+        setCashSiteHint(editingAppointment.cashSiteHint || 'Bosan Road');
+        setCashMozajatHint(editingAppointment.cashMozajatHint || 'Mauza Bosan');
+        setFileNumberPart(parseCashFileNo(editingAppointment.fileNoHint).endNo);
+      } else {
+        const parsed = parseInstallmentFileNo(editingAppointment.fileNoHint);
+        setInstallmentPlotSizeHint(editingAppointment.installmentPlotSizeHint || parsed.size || 'A20');
+        setCashSiteHint(editingAppointment.cashSiteHint || 'Bosan Road');
+        setCashMozajatHint(editingAppointment.cashMozajatHint || 'Mauza Bosan');
+        setFileNumberPart(parsed.regNo);
+      }
       setResendSmsOnUpdate(false);
     } else {
       setSelectedAccountId(
@@ -145,71 +184,184 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
       setInstallmentPlotSizeHint('A20');
       setCashSiteHint('Bosan Road');
       setCashMozajatHint('Mauza Bosan');
-      setFileNoHint('');
+      setFileNumberPart('');
       setResendSmsOnUpdate(false);
     }
   }, [isOpen, editingAppointment, currentUser]);
 
+  const applyInstallmentMatch = (instMatch: InstallmentFile) => {
+    setFileCategoryHint('Installment');
+    setInstallmentCategoryHint(instMatch.category);
+    setInstallmentPlotSizeHint(instMatch.size);
+    setFileNumberPart(parseInstallmentFileNo(instMatch.fileNo).regNo);
+    setSellerName(instMatch.currentOwner.fullName || '');
+    setSellerFatherOrHusband(instMatch.currentOwner.fatherOrHusbandName || '');
+    setSellerPhone(instMatch.currentOwner.phone || '');
+    setSellerCnic(instMatch.currentOwner.cnic || '');
+    setSellerAddress(formatOwnerAddress(instMatch.currentOwner.address, instMatch.currentOwner.city));
+  };
+
+  const applyCashMatch = (cashMatch: CashFile) => {
+    setFileCategoryHint('Cash');
+    setCashSiteHint(cashMatch.site);
+    setCashMozajatHint(cashMatch.mozajat || 'Mauza Bosan');
+    setFileNumberPart(parseCashFileNo(cashMatch.fileNo).endNo);
+    setSellerName(cashMatch.currentOwner.fullName || '');
+    setSellerFatherOrHusband(cashMatch.currentOwner.fatherOrHusbandName || '');
+    setSellerPhone(cashMatch.currentOwner.phone || '');
+    setSellerCnic(cashMatch.currentOwner.cnic || '');
+    setSellerAddress(formatOwnerAddress(cashMatch.currentOwner.address, cashMatch.currentOwner.city));
+  };
+
   // Match file across BOTH Installment and Cash files in system
   const matchedSystemFile = useMemo(() => {
-    const clean = fileNoHint.trim().toLowerCase();
-    if (!clean) return null;
+    const cleanFull = fileNoHint.trim().toLowerCase();
+    const cleanNum = fileNumberPart.trim().toLowerCase();
+    if (!cleanFull && !cleanNum) return null;
 
-    const instMatch = installmentFiles.find((f) => f.fileNo.trim().toLowerCase() === clean);
-    if (instMatch) {
-      return { type: 'Installment' as const, file: instMatch };
-    }
-
-    const cashMatch = cashFiles.find((f) => f.fileNo.trim().toLowerCase() === clean);
-    if (cashMatch) {
-      return { type: 'Cash' as const, file: cashMatch };
+    if (fileCategoryHint === 'Installment') {
+      const instMatch = installmentFiles.find(
+        (f) =>
+          f.fileNo.trim().toLowerCase() === cleanFull ||
+          (cleanNum &&
+            f.size === installmentPlotSizeHint &&
+            parseInstallmentFileNo(f.fileNo).regNo.toLowerCase() === cleanNum)
+      );
+      if (instMatch) return { type: 'Installment' as const, file: instMatch };
+    } else {
+      const cashMatch = cashFiles.find(
+        (f) =>
+          f.fileNo.trim().toLowerCase() === cleanFull ||
+          (cleanNum && parseCashFileNo(f.fileNo).endNo.toLowerCase() === cleanNum)
+      );
+      if (cashMatch) return { type: 'Cash' as const, file: cashMatch };
     }
 
     return null;
-  }, [fileNoHint, installmentFiles, cashFiles]);
+  }, [fileNoHint, fileNumberPart, fileCategoryHint, installmentPlotSizeHint, installmentFiles, cashFiles]);
 
-  const handleFileNoChange = (rawVal: string) => {
-    setFileNoHint(rawVal);
+  const checkExactCategoryMatch = (
+    numPart: string,
+    cat: 'Installment' | 'Cash',
+    plotSize: PlotSize
+  ) => {
+    const cleanNum = numPart.trim().toLowerCase();
+    if (!cleanNum) return;
+    if (cat === 'Installment') {
+      const target = buildInstallmentFileNo(numPart, plotSize).toLowerCase();
+      const match = installmentFiles.find(
+        (f) =>
+          f.fileNo.trim().toLowerCase() === target ||
+          (f.size === plotSize && parseInstallmentFileNo(f.fileNo).regNo.toLowerCase() === cleanNum)
+      );
+      if (match) applyInstallmentMatch(match);
+    } else {
+      const target = buildCashFileNo(numPart).toLowerCase();
+      const match = cashFiles.find(
+        (f) =>
+          f.fileNo.trim().toLowerCase() === target ||
+          parseCashFileNo(f.fileNo).endNo.toLowerCase() === cleanNum
+      );
+      if (match) applyCashMatch(match);
+    }
+  };
+
+  const handleFileNumberChange = (rawVal: string) => {
     setFormError(null);
-    const clean = rawVal.trim().toLowerCase();
-    if (!clean) return;
+    const trimmed = rawVal.trim();
+    const cleanLower = trimmed.toLowerCase();
 
-    const instMatch = installmentFiles.find((f) => f.fileNo.trim().toLowerCase() === clean);
-    if (instMatch) {
-      setFileCategoryHint('Installment');
-      setInstallmentCategoryHint(instMatch.category);
-      setInstallmentPlotSizeHint(instMatch.size);
-      setSellerName(instMatch.currentOwner.fullName || '');
-      setSellerFatherOrHusband(instMatch.currentOwner.fatherOrHusbandName || '');
-      setSellerPhone(instMatch.currentOwner.phone || '');
-      setSellerCnic(instMatch.currentOwner.cnic || '');
-      setSellerAddress(formatOwnerAddress(instMatch.currentOwner.address, instMatch.currentOwner.city));
+    if (!cleanLower) {
+      setFileNumberPart('');
       return;
     }
 
-    const cashMatch = cashFiles.find((f) => f.fileNo.trim().toLowerCase() === clean);
-    if (cashMatch) {
+    // 1. Exact full fileNo match across Installment or Cash files (e.g. selected from datalist)
+    const exactInst = installmentFiles.find((f) => f.fileNo.trim().toLowerCase() === cleanLower);
+    if (exactInst) {
+      applyInstallmentMatch(exactInst);
+      return;
+    }
+    const exactCash = cashFiles.find((f) => f.fileNo.trim().toLowerCase() === cleanLower);
+    if (exactCash) {
+      applyCashMatch(exactCash);
+      return;
+    }
+
+    // 2. Full formatted string typed/pasted
+    if (rawVal.toUpperCase().includes('NO.WECHSM/APPLICATION/REG.NO:')) {
+      const parsed = parseInstallmentFileNo(rawVal);
+      setFileCategoryHint('Installment');
+      if (parsed.size) setInstallmentPlotSizeHint(parsed.size);
+      setFileNumberPart(parsed.regNo);
+      return;
+    }
+    if (rawVal.toUpperCase().includes('NO.WECHSM/PHASE-III/')) {
+      const parsed = parseCashFileNo(rawVal);
       setFileCategoryHint('Cash');
-      setCashSiteHint(cashMatch.site);
-      setCashMozajatHint(cashMatch.mozajat || 'Mauza Bosan');
-      setSellerName(cashMatch.currentOwner.fullName || '');
-      setSellerFatherOrHusband(cashMatch.currentOwner.fatherOrHusbandName || '');
-      setSellerPhone(cashMatch.currentOwner.phone || '');
-      setSellerCnic(cashMatch.currentOwner.cnic || '');
-      setSellerAddress(formatOwnerAddress(cashMatch.currentOwner.address, cashMatch.currentOwner.city));
+      setFileNumberPart(parsed.endNo);
+      return;
+    }
+
+    // 3. Editable number only (e.g. "1961" or "123")
+    setFileNumberPart(rawVal);
+
+    // Check exact match in current category/size first
+    if (fileCategoryHint === 'Installment') {
+      const candidateFull = buildInstallmentFileNo(trimmed, installmentPlotSizeHint).toLowerCase();
+      const currentMatch = installmentFiles.find(
+        (f) =>
+          f.fileNo.trim().toLowerCase() === candidateFull ||
+          (f.size === installmentPlotSizeHint &&
+            parseInstallmentFileNo(f.fileNo).regNo.toLowerCase() === cleanLower)
+      );
+      if (currentMatch) {
+        applyInstallmentMatch(currentMatch);
+        return;
+      }
+    } else {
+      const candidateFull = buildCashFileNo(trimmed).toLowerCase();
+      const currentMatch = cashFiles.find(
+        (f) =>
+          f.fileNo.trim().toLowerCase() === candidateFull ||
+          parseCashFileNo(f.fileNo).endNo.toLowerCase() === cleanLower
+      );
+      if (currentMatch) {
+        applyCashMatch(currentMatch);
+        return;
+      }
+    }
+
+    // 4. Auto-detect unique system file by reg/end number across both Installment & Cash
+    const instNumMatches = installmentFiles.filter(
+      (f) => parseInstallmentFileNo(f.fileNo).regNo.toLowerCase() === cleanLower
+    );
+    const cashNumMatches = cashFiles.filter(
+      (f) => parseCashFileNo(f.fileNo).endNo.toLowerCase() === cleanLower
+    );
+    if (instNumMatches.length + cashNumMatches.length === 1) {
+      if (instNumMatches.length === 1) {
+        applyInstallmentMatch(instNumMatches[0]);
+      } else {
+        applyCashMatch(cashNumMatches[0]);
+      }
     }
   };
 
   if (!isOpen) return null;
 
-  const selectedOfficer = OFFICER_ACCOUNTS.find((a) => a.id === selectedAccountId) || OFFICER_ACCOUNTS[0];
+  const isOfficerLocked = currentUser.role === 'transfer_officer';
+  const selectedOfficer = isOfficerLocked
+    ? OFFICER_ACCOUNTS.find((a) => a.id === selectedAccountId) || SCHEDULABLE_OFFICER_ACCOUNTS[0]
+    : SCHEDULABLE_OFFICER_ACCOUNTS.find((a) => a.id === selectedAccountId) ||
+      SCHEDULABLE_OFFICER_ACCOUNTS[0];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
-    if (!fileNoHint.trim()) {
-      setFormError('Please enter the File No. so it is locked for the Transfer Officer.');
+    if (!fileNumberPart.trim()) {
+      setFormError('Please enter the File / Reg No. so it is locked for the Transfer Officer.');
       return;
     }
 
@@ -230,6 +382,11 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
       );
       return;
     }
+
+    const finalFileNo =
+      fileCategoryHint === 'Cash'
+        ? buildCashFileNo(fileNumberPart)
+        : buildInstallmentFileNo(fileNumberPart, installmentPlotSizeHint);
 
     if (isEditMode && editingAppointment) {
       if (!canEditSchedule) {
@@ -259,7 +416,7 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
         installmentPlotSizeHint: fileCategoryHint === 'Installment' ? installmentPlotSizeHint : undefined,
         cashSiteHint: fileCategoryHint === 'Cash' ? cashSiteHint : undefined,
         cashMozajatHint: fileCategoryHint === 'Cash' ? cashMozajatHint : undefined,
-        fileNoHint: fileNoHint.trim() || undefined,
+        fileNoHint: finalFileNo,
         smsNotificationSent: resendSmsOnUpdate ? true : editingAppointment.smsNotificationSent,
         smsSentAt: resendSmsOnUpdate ? new Date().toISOString() : editingAppointment.smsSentAt,
         updatedAt: new Date().toISOString(),
@@ -307,7 +464,7 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
       installmentPlotSizeHint: fileCategoryHint === 'Installment' ? installmentPlotSizeHint : undefined,
       cashSiteHint: fileCategoryHint === 'Cash' ? cashSiteHint : undefined,
       cashMozajatHint: fileCategoryHint === 'Cash' ? cashMozajatHint : undefined,
-      fileNoHint: fileNoHint.trim() || undefined,
+      fileNoHint: finalFileNo,
       status: 'Scheduled',
       smsNotificationSent: true,
       smsSentAt: new Date().toISOString(),
@@ -326,8 +483,6 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
     onAppointmentBooked(newAppointment);
     onClose();
   };
-
-  const isOfficerLocked = currentUser.role === 'transfer_officer';
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
@@ -387,7 +542,7 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
                 </span>
               ) : (
                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800">
-                  Admin Selector: 6 Accounts
+                  Admin Selector: 2 Accounts
                 </span>
               )}
             </div>
@@ -406,7 +561,7 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
                 onChange={(e) => setSelectedAccountId(e.target.value)}
                 className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-800 focus:outline-none focus:border-emerald-500 text-xs shadow-2xs"
               >
-                {OFFICER_ACCOUNTS.map((acc) => (
+                {SCHEDULABLE_OFFICER_ACCOUNTS.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.accountNumber} - {acc.counterName} ({acc.officerName} - {acc.roomNo})
                   </option>
@@ -462,36 +617,55 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
             <div>
               <div className="flex items-center justify-between gap-2 mb-1">
                 <label className="block font-semibold text-slate-700">
-                  File No. <span className="text-red-500">*</span>
+                  File / Reg No. <span className="text-red-500">*</span>
                 </label>
                 {matchedSystemFile ? (
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
                     <CheckCircle2 className="w-3 h-3" />
                     Found in System ({matchedSystemFile.type}) — Auto-filled
                   </span>
-                ) : fileNoHint.trim() ? (
+                ) : fileNumberPart.trim() ? (
                   <span className="text-[10px] font-semibold text-slate-500">
                     Not in system yet — fill particulars below
                   </span>
                 ) : (
                   <span className="text-[10px] text-slate-500">
-                    Type or pick File No. to auto-fill file &amp; seller details
+                    Enter number (e.g. {fileCategoryHint === 'Cash' ? '123' : '1961'}) or pick a file to auto-fill
                   </span>
                 )}
               </div>
-              <input
-                type="text"
-                list="schedule-file-suggestions"
-                value={fileNoHint}
-                required
-                onChange={(e) => handleFileNoChange(e.target.value)}
-                placeholder="e.g. WPD-A20-0104 or CF-BOS-0081"
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
-              />
+
+              <div className="flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20">
+                <span className="px-2.5 py-2.5 bg-slate-100 border-r border-slate-200 font-mono text-[11px] font-bold text-slate-600 select-none shrink-0">
+                  {fileCategoryHint === 'Cash' ? CASH_FILE_NO_PREFIX : INSTALLMENT_FILE_NO_PREFIX}
+                </span>
+                <input
+                  type="text"
+                  list="schedule-file-suggestions"
+                  value={fileNumberPart}
+                  required
+                  onChange={(e) => handleFileNumberChange(e.target.value)}
+                  placeholder={fileCategoryHint === 'Cash' ? '123' : '1961'}
+                  className="min-w-[68px] w-full px-2.5 py-2.5 bg-white font-mono font-black text-slate-900 focus:outline-none"
+                />
+                {fileCategoryHint === 'Installment' && (
+                  <span className="px-2.5 py-2.5 bg-slate-100 border-l border-slate-200 font-mono text-[11px] font-black text-indigo-800 select-none shrink-0">
+                    {INSTALLMENT_FILE_NO_MIDDLE}
+                    {getPlotSizeLetter(installmentPlotSizeHint)}
+                  </span>
+                )}
+              </div>
+
+              {fileNoHint && (
+                <div className="text-[10px] text-slate-500 font-mono mt-1">
+                  Locked File No: <strong className="text-slate-800">{fileNoHint}</strong>
+                </div>
+              )}
+
               <datalist id="schedule-file-suggestions">
                 {installmentFiles.map((f) => (
                   <option key={f.id} value={f.fileNo}>
-                    {f.fileNo} — Installment ({f.category} • {f.size}) • {f.currentOwner.fullName}
+                    {f.fileNo} — Installment ({f.category} • {getPlotSizeLetter(f.size)}) • {f.currentOwner.fullName}
                   </option>
                 ))}
                 {cashFiles.map((f) => (
@@ -512,6 +686,7 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
                   onChange={(e) => {
                     const val = e.target.value as 'Installment' | 'Cash';
                     setFileCategoryHint(val);
+                    checkExactCategoryMatch(fileNumberPart, val, installmentPlotSizeHint);
                   }}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
                 >
@@ -544,13 +719,17 @@ export const ScheduleSlotModal: React.FC<ScheduleSlotModalProps> = ({
                     </label>
                     <select
                       value={installmentPlotSizeHint}
-                      onChange={(e) => setInstallmentPlotSizeHint(e.target.value as PlotSize)}
+                      onChange={(e) => {
+                        const nextSize = e.target.value as PlotSize;
+                        setInstallmentPlotSizeHint(nextSize);
+                        checkExactCategoryMatch(fileNumberPart, 'Installment', nextSize);
+                      }}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-800"
                     >
-                      <option value="A20">A20 — 1 Kanal (20 Marla)</option>
-                      <option value="B10">B10 — 10 Marla</option>
-                      <option value="C7">C7 — 7 Marla</option>
-                      <option value="D5">D5 — 5 Marla</option>
+                      <option value="A20">A — 1 Kanal (20 Marla)</option>
+                      <option value="B10">B — 10 Marla</option>
+                      <option value="C7">C — 7 Marla</option>
+                      <option value="D5">D — 5 Marla</option>
                     </select>
                   </div>
                 </>

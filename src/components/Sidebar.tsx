@@ -42,6 +42,8 @@ interface SidebarProps {
   setIsMobileOpen: (open: boolean) => void;
   onSelectCategoryFilter?: (cat: InstallmentCategory) => void;
   onSelectSiteFilter?: (site: CashFileSite) => void;
+  filesSubTab?: 'installment' | 'cash' | 'transfers';
+  onSelectFilesSubTab?: (subTab: 'installment' | 'cash' | 'transfers') => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -67,8 +69,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setIsCollapsed,
   isMobileOpen,
   setIsMobileOpen,
+  filesSubTab,
+  onSelectFilesSubTab,
 }) => {
-  const [showFilesSubmenu, setShowFilesSubmenu] = useState(false);
+  const [showFilesSubmenu, setShowFilesSubmenu] = useState(true);
 
   const isTransferManager = currentUser.role === 'transfer_manager';
   const canAddFiles = currentUser.role === 'super_admin' || currentUser.role === 'admin';
@@ -246,9 +250,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* 3. Files list - Super Admin & Admin only */}
           {(currentUser.role === 'super_admin' || currentUser.role === 'admin') && (
             <div>
-              <div
-                onClick={() => handleNavClick('files-list')}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition cursor-pointer ${
+              <button
+                type="button"
+                onClick={() => {
+                  if (isCollapsed) {
+                    handleNavClick('files-list');
+                  } else {
+                    setShowFilesSubmenu((prev) => !prev);
+                  }
+                }}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl font-medium text-xs transition cursor-pointer text-left ${
                   activeTab === 'files-list'
                     ? 'bg-[#3d5a80] text-white border border-[#98c1d9]/60 font-bold shadow-xs'
                     : 'text-slate-300 hover:text-white hover:bg-[#3d5a80]/30'
@@ -257,46 +268,72 @@ export const Sidebar: React.FC<SidebarProps> = ({
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <Layers className={`w-4 h-4 shrink-0 ${activeTab === 'files-list' ? 'text-[#e0fbfc]' : 'text-[#98c1d9]'}`} />
-                  {!isCollapsed && <span className="truncate">Files list</span>}
+                  {!isCollapsed && <span className="truncate text-left">Files list</span>}
                 </div>
                 {!isCollapsed && (
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#202834] text-[#98c1d9] border border-[#3d5a80]">
                       {totalFilesCount}
                     </span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowFilesSubmenu(!showFilesSubmenu);
-                      }}
-                      className="p-0.5 rounded hover:bg-[#3d5a80] text-[#98c1d9]"
-                    >
-                      <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform ${
-                          showFilesSubmenu ? '' : '-rotate-90'
-                        }`}
-                      />
-                    </button>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 text-[#98c1d9] transition-transform ${
+                        showFilesSubmenu ? '' : '-rotate-90'
+                      }`}
+                    />
                   </div>
                 )}
-              </div>
+              </button>
 
-              {/* Quick sub-labels under Files list */}
+              {/* Left-Aligned Files List Dropdown Options */}
               {!isCollapsed && showFilesSubmenu && (
-                <div className="pl-9 pr-2 py-1 space-y-1 border-l border-[#3d5a80]/60 ml-5 text-[11px]">
-                  <div className="text-slate-300 flex items-center justify-between py-0.5">
-                    <span>• Installment (A20, B10, C7, D5)</span>
-                    <span className="font-mono text-[10px] text-[#98c1d9]">{installmentCount}</span>
-                  </div>
-                  <div className="text-slate-300 flex items-center justify-between py-0.5">
-                    <span>• Cash (Khanewal, Mattital, Bosan)</span>
-                    <span className="font-mono text-[10px] text-[#98c1d9]">{cashCount}</span>
-                  </div>
-                  <div className="text-slate-300 flex items-center justify-between py-0.5">
-                    <span>• Executed Transfer Deeds</span>
-                    <span className="font-mono text-[10px] text-[#98c1d9]">{transferCount}</span>
-                  </div>
+                <div className="mt-1 pl-3 pr-1 py-1 space-y-1 border-l border-[#3d5a80]/60 ml-4 text-left">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectFilesSubTab?.('installment');
+                      setIsMobileOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left text-[11px] transition ${
+                      activeTab === 'files-list' && filesSubTab === 'installment'
+                        ? 'bg-[#3d5a80]/80 text-white font-bold'
+                        : 'text-slate-300 hover:text-white hover:bg-[#3d5a80]/30 font-medium'
+                    }`}
+                  >
+                    <span className="truncate text-left flex-1">Installments Files</span>
+                    <span className="font-mono text-[10px] text-[#98c1d9] shrink-0">{installmentCount}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectFilesSubTab?.('cash');
+                      setIsMobileOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left text-[11px] transition ${
+                      activeTab === 'files-list' && filesSubTab === 'cash'
+                        ? 'bg-[#3d5a80]/80 text-white font-bold'
+                        : 'text-slate-300 hover:text-white hover:bg-[#3d5a80]/30 font-medium'
+                    }`}
+                  >
+                    <span className="truncate text-left flex-1">Cash Files</span>
+                    <span className="font-mono text-[10px] text-[#98c1d9] shrink-0">{cashCount}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectFilesSubTab?.('transfers');
+                      setIsMobileOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left text-[11px] transition ${
+                      activeTab === 'files-list' && filesSubTab === 'transfers'
+                        ? 'bg-[#3d5a80]/80 text-white font-bold'
+                        : 'text-slate-300 hover:text-white hover:bg-[#3d5a80]/30 font-medium'
+                    }`}
+                  >
+                    <span className="truncate text-left flex-1">Transfered Files</span>
+                    <span className="font-mono text-[10px] text-[#98c1d9] shrink-0">{transferCount}</span>
+                  </button>
                 </div>
               )}
             </div>
@@ -358,7 +395,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
               {!isCollapsed && (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#202834] text-[#98c1d9] border border-[#3d5a80]">
-                  6 Desks
+                  2 Desks
                 </span>
               )}
             </button>

@@ -3,7 +3,7 @@ import { InstallmentFile, CashFile } from '../types';
 export const INITIAL_INSTALLMENT_FILES: InstallmentFile[] = [
   {
     id: 'inst-001',
-    fileNo: 'WPD-A20-0104',
+    fileNo: 'No.WECHSM/Application/Reg.NO:1961-WAPDA-A',
     membershipNo: 'MS-WPD-8491',
     category: 'Wapda',
     size: 'A20',
@@ -141,7 +141,7 @@ export const INITIAL_INSTALLMENT_FILES: InstallmentFile[] = [
   },
   {
     id: 'inst-002',
-    fileNo: 'MPC-B10-0220',
+    fileNo: 'No.WECHSM/Application/Reg.NO:0220-WAPDA-B',
     membershipNo: 'MS-MPC-4910',
     category: 'Mapco',
     size: 'B10',
@@ -257,7 +257,7 @@ export const INITIAL_INSTALLMENT_FILES: InstallmentFile[] = [
   },
   {
     id: 'inst-003',
-    fileNo: 'GVT-C7-0318',
+    fileNo: 'No.WECHSM/Application/Reg.NO:0318-WAPDA-C',
     membershipNo: 'MS-GVT-1902',
     category: 'Govt',
     size: 'C7',
@@ -375,7 +375,7 @@ export const INITIAL_INSTALLMENT_FILES: InstallmentFile[] = [
   },
   {
     id: 'inst-004',
-    fileNo: 'GP-D5-0552',
+    fileNo: 'No.WECHSM/Application/Reg.NO:0552-WAPDA-D',
     membershipNo: 'MS-GP-9014',
     category: 'General Public',
     size: 'D5',
@@ -490,7 +490,7 @@ export const INITIAL_INSTALLMENT_FILES: InstallmentFile[] = [
 export const INITIAL_CASH_FILES: CashFile[] = [
   {
     id: 'cash-001',
-    fileNo: 'CF-BOS-0081',
+    fileNo: 'No.WECHSM/Phase-III/123',
     site: 'Bosan Road',
     mozajat: 'Mauza Bosan',
     khasraNo: '342/1-4',
@@ -528,7 +528,7 @@ export const INITIAL_CASH_FILES: CashFile[] = [
   },
   {
     id: 'cash-002',
-    fileNo: 'CF-MAT-0142',
+    fileNo: 'No.WECHSM/Phase-III/142',
     site: 'Mattital Road',
     mozajat: 'Mauza Mattital',
     khasraNo: '189/3, 190/1',
@@ -565,7 +565,7 @@ export const INITIAL_CASH_FILES: CashFile[] = [
   },
   {
     id: 'cash-003',
-    fileNo: 'CF-KHW-0095',
+    fileNo: 'No.WECHSM/Phase-III/095',
     site: 'Khanewal Road',
     mozajat: 'Mauza Durana Langana',
     khasraNo: '512/2',
@@ -602,7 +602,7 @@ export const INITIAL_CASH_FILES: CashFile[] = [
   },
   {
     id: 'cash-004',
-    fileNo: 'CF-KHW-0128',
+    fileNo: 'No.WECHSM/Phase-III/128',
     site: 'Khanewal Road',
     mozajat: 'Mauza Alamgir',
     khasraNo: '401/8',
@@ -639,7 +639,7 @@ export const INITIAL_CASH_FILES: CashFile[] = [
   },
 ];
 
-// 6 Dedicated Accounts for Transfer Officers (Account 1 to Account 6)
+// 2 Dedicated Accounts for Transfer Officers (Account 1 and Account 2)
 export const OFFICER_ACCOUNTS: import('../types').TransferOfficerAccount[] = [
   {
     id: 'account1',
@@ -665,54 +665,6 @@ export const OFFICER_ACCOUNTS: import('../types').TransferOfficerAccount[] = [
     roomNo: 'Room 102, Transfer Hall',
     status: 'Active',
   },
-  {
-    id: 'account3',
-    accountKey: 'account3',
-    accountNumber: 'Account 3',
-    counterName: 'Counter C - Desk 3',
-    officerName: 'Malik Jahangir Awan',
-    officerDesignation: 'Transfer Officer (Govt & General Public)',
-    phone: '0301-7891234',
-    email: 'jahangir.awan@wechs.pk',
-    roomNo: 'Room 103, Transfer Hall',
-    status: 'Active',
-  },
-  {
-    id: 'account4',
-    accountKey: 'account4',
-    accountNumber: 'Account 4',
-    counterName: 'Counter D - Desk 4',
-    officerName: 'Syed Nadeem Abbas Shah',
-    officerDesignation: 'Assistant Director Transfers (Cash Files)',
-    phone: '0302-7319482',
-    email: 'nadeem.shah@wechs.pk',
-    roomNo: 'Room 104, Transfer Hall',
-    status: 'Active',
-  },
-  {
-    id: 'account5',
-    accountKey: 'account5',
-    accountNumber: 'Account 5',
-    counterName: 'Counter E - Desk 5',
-    officerName: 'Khurram Shehzad Khan',
-    officerDesignation: 'Verification & Biometric Officer',
-    phone: '0300-9638102',
-    email: 'khurram.khan@wechs.pk',
-    roomNo: 'Room 105, Transfer Hall',
-    status: 'Active',
-  },
-  {
-    id: 'account6',
-    accountKey: 'account6',
-    accountNumber: 'Account 6',
-    counterName: 'Counter F - Desk 6',
-    officerName: 'Haji Abdul Ghafoor Qureshi',
-    officerDesignation: 'Legal Mutation & Registry Attache',
-    phone: '0300-7301928',
-    email: 'aghafoor@wechs.pk',
-    roomNo: 'Room 106, Transfer Hall',
-    status: 'Active',
-  },
 ];
 
 export const INITIAL_APPOINTMENTS: import('../types').TransferSlotAppointment[] = [
@@ -729,7 +681,7 @@ export const INITIAL_APPOINTMENTS: import('../types').TransferSlotAppointment[] 
     sellerName: 'Muhammad Tariq Mehmood',
     sellerPhone: '0300-6391824',
     fileCategoryHint: 'Installment',
-    fileNoHint: 'WPD-A20-0104',
+    fileNoHint: 'No.WECHSM/Application/Reg.NO:1961-WAPDA-A',
     status: 'Scheduled',
     smsNotificationSent: true,
     smsSentAt: '2026-11-03T14:30:00Z',
@@ -750,7 +702,7 @@ export const INITIAL_APPOINTMENTS: import('../types').TransferSlotAppointment[] 
     sellerName: 'Engr. Zafar Iqbal Gill',
     sellerPhone: '0301-8641920',
     fileCategoryHint: 'Installment',
-    fileNoHint: 'MPC-B10-0220',
+    fileNoHint: 'No.WECHSM/Application/Reg.NO:0220-WAPDA-B',
     status: 'Scheduled',
     smsNotificationSent: true,
     smsSentAt: '2026-11-03T15:00:00Z',
@@ -763,15 +715,15 @@ export const INITIAL_APPOINTMENTS: import('../types').TransferSlotAppointment[] 
     tokenNumber: 'WECHS-TKN-0014',
     slotDate: '2026-11-05',
     slotTime: '09:30 AM',
-    accountId: 'account4',
-    accountName: 'Account 4 (Counter D - Desk 4)',
-    officerName: 'Syed Nadeem Abbas Shah',
+    accountId: 'account2',
+    accountName: 'Account 2 (Counter B - Desk 2)',
+    officerName: 'Rana Naveed Akhtar',
     buyerName: 'Sheikh Muhammad Farooq',
     buyerPhone: '0302-9988776',
     sellerName: 'Haji Abdul Ghafoor Qureshi',
     sellerPhone: '0300-7301928',
     fileCategoryHint: 'Cash',
-    fileNoHint: 'CF-BOS-0081',
+    fileNoHint: 'No.WECHSM/Phase-III/123',
     status: 'Scheduled',
     smsNotificationSent: true,
     smsSentAt: '2026-11-04T08:00:00Z',
@@ -794,7 +746,7 @@ export const INITIAL_TRANSFER_APPLICATIONS: import('../types').TransferApplicati
     fileCategoryType: 'Installment',
     installmentCategory: 'Wapda',
     installmentPlotSize: 'A20',
-    installmentFileNo: 'WPD-A20-0104',
+    installmentFileNo: 'No.WECHSM/Application/Reg.NO:1961-WAPDA-A',
     matchedFileId: 'inst-001',
     sellerName: 'Muhammad Tariq Mehmood',
     sellerFatherOrHusband: 'Chaudhry Abdul Rehman',

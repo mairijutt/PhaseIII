@@ -107,16 +107,26 @@ export const DEFAULT_SYSTEM_USERS: SystemUser[] = [
   })),
 ];
 
+const REMOVED_OFFICER_ACCOUNTS = new Set(['account3', 'account4', 'account5', 'account6']);
+const REMOVED_OFFICER_USER_IDS = new Set([
+  'usr-officer-3',
+  'usr-officer-4',
+  'usr-officer-5',
+  'usr-officer-6',
+]);
+
 export const getSystemUsers = (): SystemUser[] => {
   try {
     const raw = localStorage.getItem(USERS_STORAGE_KEY);
     if (!raw) {
       saveSystemUsers(DEFAULT_SYSTEM_USERS);
       localStorage.setItem('wechs_tm_seeded_v1', '1');
+      localStorage.setItem('wechs_cleanup_accounts_3_6_v1', '1');
       return DEFAULT_SYSTEM_USERS;
     }
     const parsed: SystemUser[] = JSON.parse(raw);
     let normalized = parsed.map(normalizeUser);
+    let changed = false;
 
     // One-time seed for Transfer Manager account in existing browser sessions
     const tmSeeded = localStorage.getItem('wechs_tm_seeded_v1');
@@ -130,9 +140,32 @@ export const getSystemUsers = (): SystemUser[] => {
           tmDefault,
           ...normalized.slice(insertAt),
         ];
-        saveSystemUsers(normalized);
+        changed = true;
       }
       localStorage.setItem('wechs_tm_seeded_v1', '1');
+    }
+
+    // Remove Account 3, 4, 5, 6 officer accounts from existing browser storage
+    const cleanedFlag = localStorage.getItem('wechs_cleanup_accounts_3_6_v1');
+    const hasRemovedAccounts = normalized.some(
+      (u) =>
+        REMOVED_OFFICER_USER_IDS.has(u.id) ||
+        (u.accountId && REMOVED_OFFICER_ACCOUNTS.has(u.accountId))
+    );
+    if (!cleanedFlag || hasRemovedAccounts) {
+      if (hasRemovedAccounts) {
+        normalized = normalized.filter(
+          (u) =>
+            !REMOVED_OFFICER_USER_IDS.has(u.id) &&
+            !(u.accountId && REMOVED_OFFICER_ACCOUNTS.has(u.accountId))
+        );
+        changed = true;
+      }
+      localStorage.setItem('wechs_cleanup_accounts_3_6_v1', '1');
+    }
+
+    if (changed) {
+      saveSystemUsers(normalized);
     }
 
     return normalized;
@@ -154,7 +187,15 @@ export const getStoredSession = (): UserSession | null => {
   try {
     const raw = localStorage.getItem(SESSION_STORAGE_KEY);
     if (raw) {
-      return JSON.parse(raw);
+      const parsed: UserSession = JSON.parse(raw);
+      if (
+        REMOVED_OFFICER_USER_IDS.has(parsed.id) ||
+        (parsed.accountId && REMOVED_OFFICER_ACCOUNTS.has(parsed.accountId))
+      ) {
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+        return null;
+      }
+      return parsed;
     }
   } catch (err) {
     console.error('Error reading stored session:', err);

@@ -55,6 +55,8 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
   const [roleFilter, setRoleFilter] = useState<'ALL' | UserRole>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'active' | 'inactive'>('ALL');
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [userToDelete, setUserToDelete] = useState<SystemUser | null>(null);
 
   // Detected Super Admin workstation IP
   const [currentIp, setCurrentIp] = useState<string | null>(null);
@@ -109,8 +111,15 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
   }
 
   const showMessage = (msg: string) => {
+    setActionError(null);
     setActionMessage(msg);
     setTimeout(() => setActionMessage(null), 4500);
+  };
+
+  const showError = (err: string) => {
+    setActionMessage(null);
+    setActionError(err);
+    setTimeout(() => setActionError(null), 5000);
   };
 
   const handleOpenEdit = (user: SystemUser) => {
@@ -132,7 +141,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
     const parsedIps = parseIpListInput(editAllowedIpsText);
     for (const ip of parsedIps) {
       if (!isValidIpOrPattern(ip)) {
-        alert(`Invalid IP format: "${ip}". Use IPv4 (e.g. 203.99.180.12), CIDR (203.99.180.0/24), wildcard (203.99.180.*), or IPv6.`);
+        showError(`Invalid IP format: "${ip}". Use IPv4 (e.g. 203.99.180.12), CIDR (203.99.180.0/24), wildcard (203.99.180.*), or IPv6.`);
         return;
       }
     }
@@ -153,7 +162,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       setEditingUser(null);
       showMessage(`Updated details & IP access rules for ${editName}.`);
     } else {
-      alert(res.error || 'Failed to update user.');
+      showError(res.error || 'Failed to update user.');
     }
   };
 
@@ -164,7 +173,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
     const parsedIps = isSuper ? [] : parseIpListInput(newAllowedIpsText);
     for (const ip of parsedIps) {
       if (!isValidIpOrPattern(ip)) {
-        alert(`Invalid IP address format: "${ip}".`);
+        showError(`Invalid IP address format: "${ip}".`);
         return;
       }
     }
@@ -194,7 +203,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       setNewEmail('');
       setNewAllowedIpsText('');
     } else {
-      alert(res.error || 'Failed to create user account.');
+      showError(res.error || 'Failed to create user account.');
     }
   };
 
@@ -278,7 +287,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
 
   const handleQuickAllowCurrentIp = (user: SystemUser) => {
     if (!currentIp) {
-      alert('Workstation IP is still detecting or unavailable. Click Refresh IP first.');
+      showError('Workstation IP is still detecting or unavailable. Click Refresh IP first.');
       return;
     }
     const existing = user.allowedIps || [];
@@ -294,7 +303,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       setUsers(getSystemUsers());
       showMessage(`Added IP ${currentIp} to @${user.username}.`);
     } else {
-      alert(res.error || 'Failed to assign IP.');
+      showError(res.error || 'Failed to assign IP.');
     }
   };
 
@@ -304,19 +313,25 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
       setUsers(getSystemUsers());
       showMessage(`Status for ${user.name} changed to ${res.newStatus}.`);
     } else {
-      alert(res.error || 'Failed to change status.');
+      showError(res.error || 'Failed to change status.');
     }
   };
 
   const handleDelete = (user: SystemUser) => {
-    if (confirm(`Are you sure you want to delete user account "${user.username}" (${user.name})?`)) {
-      const res = deleteSystemUser(currentUser.role, user.id);
-      if (res.success) {
-        setUsers(getSystemUsers());
-        showMessage(`User ${user.username} deleted.`);
-      } else {
-        alert(res.error || 'Failed to delete user.');
-      }
+    setActionError(null);
+    setUserToDelete(user);
+  };
+
+  const confirmDeleteUser = () => {
+    if (!userToDelete) return;
+    const target = userToDelete;
+    const res = deleteSystemUser(currentUser.role, target.id);
+    setUserToDelete(null);
+    if (res.success) {
+      setUsers(getSystemUsers());
+      showMessage(`User account "${target.username}" (${target.name}) has been deleted.`);
+    } else {
+      showError(res.error || 'Failed to delete user.');
     }
   };
 
@@ -394,11 +409,27 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
         </div>
       </div>
 
-      {/* Success Notification */}
+      {/* Success & Error Notifications */}
       {actionMessage && (
         <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2.5 shadow-2xs animate-fadeIn">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span className="font-bold">{actionMessage}</span>
+        </div>
+      )}
+
+      {actionError && (
+        <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-center justify-between gap-2.5 shadow-2xs animate-fadeIn">
+          <div className="flex items-center gap-2.5">
+            <ShieldAlert className="w-4 h-4 text-red-600 shrink-0" />
+            <span className="font-bold">{actionError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="text-red-500 hover:text-red-700"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
@@ -415,7 +446,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
             <option value="super_admin">Super Admin</option>
             <option value="admin">Admin</option>
             <option value="transfer_manager">Transfer Manager</option>
-            <option value="transfer_officer">Transfer Officers (6 Desks)</option>
+            <option value="transfer_officer">Transfer Officers (2 Desks)</option>
           </select>
         </div>
 
@@ -631,9 +662,10 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   <span>Edit Details</span>
                 </button>
 
-                {!isPrimary && (
+                {!isPrimary && user.id !== currentUser.id && (
                   <div className="flex items-center gap-2">
                     <button
+                      type="button"
                       onClick={() => handleToggleStatus(user)}
                       className={`p-1.5 rounded-lg border text-[11px] font-bold transition ${
                         user.status === 'active'
@@ -646,11 +678,13 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => handleDelete(user)}
-                      className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50/70 text-red-700 hover:bg-red-100 hover:border-red-300 text-[11px] font-bold transition"
                       title="Delete User"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
                     </button>
                   </div>
                 )}
@@ -1039,10 +1073,6 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   >
                     <option value="account1">Account 1 (Counter A - Desk 1)</option>
                     <option value="account2">Account 2 (Counter B - Desk 2)</option>
-                    <option value="account3">Account 3 (Counter C - Desk 3)</option>
-                    <option value="account4">Account 4 (Counter D - Desk 4)</option>
-                    <option value="account5">Account 5 (Counter E - Desk 5)</option>
-                    <option value="account6">Account 6 (Counter F - Desk 6)</option>
                   </select>
                 </div>
               )}
@@ -1119,6 +1149,59 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Delete User Confirmation Modal */}
+      {userToDelete && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-red-200 overflow-hidden">
+            <div className="px-5 py-4 bg-red-600 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Trash2 className="w-4 h-4" />
+                <h3 className="font-black text-sm">Delete User Account</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUserToDelete(null)}
+                className="text-red-100 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs">
+              <p className="text-slate-700 leading-relaxed">
+                Are you sure you want to permanently delete this user account? This action removes their login access and IP whitelist entry.
+              </p>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div className="font-black text-sm text-[#293241]">{userToDelete.name}</div>
+                <div className="font-mono text-[11px] text-slate-600">@{userToDelete.username}</div>
+                <div className="text-[11px] text-[#3d5a80] font-semibold capitalize">
+                  {userToDelete.role.replace('_', ' ')}
+                  {userToDelete.accountLabel ? ` • ${userToDelete.accountLabel}` : ''}
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-slate-200 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setUserToDelete(null)}
+                  className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmDeleteUser}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black shadow-md shadow-red-600/25 transition"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Confirm Delete</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

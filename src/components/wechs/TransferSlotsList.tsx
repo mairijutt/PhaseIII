@@ -125,13 +125,13 @@ export const TransferSlotsList: React.FC<TransferSlotsListProps> = ({
         </button>
       </div>
 
-      {/* Counter Load Cards across 6 Accounts (Super Admin & Admin only) */}
+      {/* Counter Load Cards across 2 Accounts (Super Admin & Admin only) */}
       {currentUser.role !== 'transfer_officer' && (
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
           <h3 className="text-xs font-black uppercase tracking-wider text-[#293241]">
-            Daily Counter Loads (6 Transfer Officer Desks)
+            Daily Counter Loads (2 Transfer Officer Desks)
           </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {OFFICER_ACCOUNTS.map((acc) => {
               const countForAcc = appointments.filter(
                 (a) => a.accountId === acc.id && a.status === 'Scheduled'
@@ -198,7 +198,7 @@ export const TransferSlotsList: React.FC<TransferSlotsListProps> = ({
                 onChange={(e) => setSelectedAccountFilter(e.target.value)}
                 className="px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-700"
               >
-                <option value="ALL">All 6 Accounts</option>
+                <option value="ALL">All 2 Accounts</option>
                 {OFFICER_ACCOUNTS.map((acc) => (
                   <option key={acc.id} value={acc.id}>
                     {acc.accountNumber} ({acc.counterName})

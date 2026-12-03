@@ -339,6 +339,8 @@ const WECHS_KEYS = {
 import { TransferSlotAppointment, TransferApplication, UserSession, FileCertificateRecord } from '../types';
 import { INITIAL_APPOINTMENTS, INITIAL_TRANSFER_APPLICATIONS } from '../data/initialData';
 
+const REMOVED_ACCOUNT_IDS = new Set(['account3', 'account4', 'account5', 'account6']);
+
 export const getAppointments = (): TransferSlotAppointment[] => {
   try {
     const raw = localStorage.getItem(WECHS_KEYS.APPOINTMENTS);
@@ -346,7 +348,23 @@ export const getAppointments = (): TransferSlotAppointment[] => {
       saveAppointments(INITIAL_APPOINTMENTS);
       return INITIAL_APPOINTMENTS;
     }
-    return JSON.parse(raw);
+    const parsed: TransferSlotAppointment[] = JSON.parse(raw);
+    const needsMigration = parsed.some((a) => REMOVED_ACCOUNT_IDS.has(a.accountId));
+    if (needsMigration) {
+      const migrated = parsed.map((a) =>
+        REMOVED_ACCOUNT_IDS.has(a.accountId)
+          ? {
+              ...a,
+              accountId: 'account2',
+              accountName: 'Account 2 (Counter B - Desk 2)',
+              officerName: 'Rana Naveed Akhtar',
+            }
+          : a
+      );
+      saveAppointments(migrated);
+      return migrated;
+    }
+    return parsed;
   } catch (err) {
     console.error('Error reading appointments:', err);
     return INITIAL_APPOINTMENTS;
@@ -368,7 +386,23 @@ export const getTransferApplications = (): TransferApplication[] => {
       saveTransferApplications(INITIAL_TRANSFER_APPLICATIONS);
       return INITIAL_TRANSFER_APPLICATIONS;
     }
-    return JSON.parse(raw);
+    const parsed: TransferApplication[] = JSON.parse(raw);
+    const needsMigration = parsed.some((a) => REMOVED_ACCOUNT_IDS.has(a.accountId));
+    if (needsMigration) {
+      const migrated = parsed.map((a) =>
+        REMOVED_ACCOUNT_IDS.has(a.accountId)
+          ? {
+              ...a,
+              accountId: 'account2',
+              counterName: 'Counter B - Desk 2',
+              transferOfficerName: 'Rana Naveed Akhtar',
+            }
+          : a
+      );
+      saveTransferApplications(migrated);
+      return migrated;
+    }
+    return parsed;
   } catch (err) {
     console.error('Error reading transfer applications:', err);
     return INITIAL_TRANSFER_APPLICATIONS;
@@ -402,7 +436,7 @@ export const saveFileCertificates = (certs: FileCertificateRecord[]): void => {
   }
 };
 
-// User Session Switcher (Super Admin, Admin, Transfer Officer Account 1..6)
+// User Session Switcher (Super Admin, Admin, Transfer Officer Account 1 & 2)
 export const getDefaultSession = (): UserSession => {
   return {
     id: 'user-super-admin',

@@ -8,6 +8,16 @@ import {
   CashFileSite, 
   PLOT_SIZE_CONFIG 
 } from '../types';
+import {
+  CASH_FILE_NO_PREFIX,
+  INSTALLMENT_FILE_NO_PREFIX,
+  INSTALLMENT_FILE_NO_MIDDLE,
+  buildCashFileNo,
+  buildInstallmentFileNo,
+  getPlotSizeLetter,
+  parseCashFileNo,
+  parseInstallmentFileNo,
+} from '../utils/fileNo';
 
 interface AddFileModalProps {
   isOpen: boolean;
@@ -32,7 +42,7 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
   const [installmentCategory, setInstallmentCategory] = useState<InstallmentCategory>('Wapda');
   // Dropdown 2: A20, B10, C7, D5
   const [installmentSize, setInstallmentSize] = useState<PlotSize>('A20');
-  const [installmentFileNo, setInstallmentFileNo] = useState('');
+  const [installmentRegNo, setInstallmentRegNo] = useState('1961');
 
   // If Cash File:
   // Dropdown 1: Site -> Khanewal Road, Mattital Road, Bosan Road
@@ -41,7 +51,7 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
   const [cashMozajat, setCashMozajat] = useState('Mauza Durana Langana');
   // Dropdown 3: Size
   const [cashSizeDesc, setCashSizeDesc] = useState<PlotSize>('B10');
-  const [cashFileNo, setCashFileNo] = useState('');
+  const [cashEndNo, setCashEndNo] = useState('123');
   const [khasraNo, setKhasraNo] = useState('');
 
   // Owner Details
@@ -55,26 +65,13 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      // Auto-generate suggested file numbers
-      const randNum = Math.floor(100 + Math.random() * 900);
-      const catCode =
-        installmentCategory === 'Wapda'
-          ? 'WPD'
-          : installmentCategory === 'Mapco'
-          ? 'MPC'
-          : installmentCategory === 'Govt'
-          ? 'GVT'
-          : 'GP';
-      setInstallmentFileNo(`${catCode}-${installmentSize}-0${randNum}`);
-
-      const siteCode = cashSite.includes('Khanewal')
-        ? 'KHN'
-        : cashSite.includes('Mattital')
-        ? 'MTL'
-        : 'BOS';
-      setCashFileNo(`CF-${siteCode}-0${randNum}`);
+      setInstallmentRegNo(String(Math.floor(1000 + Math.random() * 9000)));
+      setCashEndNo(String(Math.floor(100 + Math.random() * 900)));
     }
-  }, [isOpen, fileCategoryType, installmentCategory, installmentSize, cashSite]);
+  }, [isOpen]);
+
+  const installmentFileNo = buildInstallmentFileNo(installmentRegNo, installmentSize);
+  const cashFileNo = buildCashFileNo(cashEndNo);
 
   // Update default Mozajat when site changes
   const handleSiteChange = (site: CashFileSite) => {
@@ -98,7 +95,7 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
     if (fileCategoryType === 'Installment') {
       const newFile: InstallmentFile = {
         id: `inst-file-${Date.now()}`,
-        fileNo: installmentFileNo || `WPD-${installmentSize}-0199`,
+        fileNo: installmentFileNo,
         membershipNo: '',
         category: installmentCategory,
         size: installmentSize,
@@ -138,7 +135,7 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
 
       const newCashFile: CashFile = {
         id: `cash-file-${Date.now()}`,
-        fileNo: cashFileNo || `CF-BOS-0199`,
+        fileNo: cashFileNo,
         site: cashSite,
         mozajat: cashMozajat,
         khasraNo: khasraNo || 'Kh-112/3',
@@ -232,7 +229,7 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
                 </h3>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Quota Category Dropdown */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -260,26 +257,44 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
                     onChange={(e) => setInstallmentSize(e.target.value as PlotSize)}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500"
                   >
-                    <option value="A20">A20 - 1 Kanal (20 Marla)</option>
-                    <option value="B10">B10 - 10 Marla</option>
-                    <option value="C7">C7 - 7 Marla</option>
-                    <option value="D5">D5 - 5 Marla</option>
+                    <option value="A20">A - 1 Kanal (20 Marla)</option>
+                    <option value="B10">B - 10 Marla</option>
+                    <option value="C7">C - 7 Marla</option>
+                    <option value="D5">D - 5 Marla</option>
                   </select>
                 </div>
 
-                {/* File No */}
-                <div>
+                {/* Structured File / Reg No */}
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    File Number <span className="text-red-500">*</span>
+                    File / Reg Number <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={installmentFileNo}
-                    onChange={(e) => setInstallmentFileNo(e.target.value)}
-                    placeholder="e.g. WPD-A20-0105"
-                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500"
-                  />
+                  <div className="flex items-center rounded-xl border border-slate-200 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-emerald-500">
+                    <span className="px-2.5 py-2 bg-slate-100 border-r border-slate-200 font-mono text-[11px] font-bold text-slate-600 select-none shrink-0">
+                      {INSTALLMENT_FILE_NO_PREFIX}
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={installmentRegNo}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val.toUpperCase().includes('NO.WECHSM/APPLICATION/REG.NO:')) {
+                          const parsed = parseInstallmentFileNo(val);
+                          setInstallmentRegNo(parsed.regNo);
+                          if (parsed.size) setInstallmentSize(parsed.size);
+                        } else {
+                          setInstallmentRegNo(val);
+                        }
+                      }}
+                      placeholder="1961"
+                      className="min-w-[68px] w-full px-2.5 py-2 text-xs font-mono font-bold text-slate-900 bg-white focus:outline-none"
+                    />
+                    <span className="px-2.5 py-2 bg-slate-100 border-l border-slate-200 font-mono text-[11px] font-black text-emerald-800 select-none shrink-0">
+                      {INSTALLMENT_FILE_NO_MIDDLE}
+                      {getPlotSizeLetter(installmentSize)}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -340,26 +355,38 @@ export const AddFileModal: React.FC<AddFileModalProps> = ({
                     onChange={(e) => setCashSizeDesc(e.target.value as PlotSize)}
                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-teal-500"
                   >
-                    <option value="A20">A20 - 1 Kanal (20 Marla)</option>
-                    <option value="B10">B10 - 10 Marla</option>
-                    <option value="C7">C7 - 7 Marla</option>
-                    <option value="D5">D5 - 5 Marla</option>
+                    <option value="A20">A - 1 Kanal (20 Marla)</option>
+                    <option value="B10">B - 10 Marla</option>
+                    <option value="C7">C - 7 Marla</option>
+                    <option value="D5">D - 5 Marla</option>
                   </select>
                 </div>
 
-                {/* File No */}
+                {/* Structured Cash File No */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     File Number <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={cashFileNo}
-                    onChange={(e) => setCashFileNo(e.target.value)}
-                    placeholder="e.g. CF-BOS-0082"
-                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-teal-500"
-                  />
+                  <div className="flex items-center rounded-xl border border-slate-200 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-teal-500">
+                    <span className="px-2.5 py-2 bg-slate-100 border-r border-slate-200 font-mono text-[11px] font-bold text-slate-600 select-none shrink-0">
+                      {CASH_FILE_NO_PREFIX}
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={cashEndNo}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val.toUpperCase().includes('NO.WECHSM/PHASE-III/')) {
+                          setCashEndNo(parseCashFileNo(val).endNo);
+                        } else {
+                          setCashEndNo(val);
+                        }
+                      }}
+                      placeholder="123"
+                      className="min-w-[60px] w-full px-2.5 py-2 text-xs font-mono font-bold text-slate-900 bg-white focus:outline-none"
+                    />
+                  </div>
                 </div>
               </div>
             </div>

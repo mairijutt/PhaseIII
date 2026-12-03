@@ -93,7 +93,7 @@ export const QuickFileVerifyView: React.FC<QuickFileVerifyViewProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Enter File No (e.g. WPD-A20-0104), CNIC, or Owner Name..."
+              placeholder="Enter File No (e.g. No.WECHSM/Application/Reg.NO:1961-WAPDA-A or No.WECHSM/Phase-III/123), CNIC, or Name..."
               className="w-full pl-12 pr-28 py-3.5 bg-slate-900/90 border border-slate-700 rounded-xl text-white text-sm placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-transparent shadow-inner"
             />
             {searchQuery && (

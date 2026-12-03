@@ -80,7 +80,7 @@ export const QuickVerifyModal: React.FC<QuickVerifyModalProps> = ({
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Enter File No (e.g. WPD-A20-0104, CF-BOS-0081) or CNIC (36302-...)"
+              placeholder="Enter File No (e.g. No.WECHSM/Application/Reg.NO:1961-WAPDA-A, No.WECHSM/Phase-III/123) or CNIC (36302-...)"
               className="w-full pl-10 pr-4 py-2.5 rounded-xl border-2 border-emerald-500/30 focus:border-emerald-500 text-sm font-semibold text-slate-900 focus:outline-none"
             />
           </div>
@@ -93,24 +93,24 @@ export const QuickVerifyModal: React.FC<QuickVerifyModalProps> = ({
                 <span className="text-[10px] text-slate-400">Try sample:</span>
                 <button
                   type="button"
-                  onClick={() => setQuery('WPD-A20-0104')}
+                  onClick={() => setQuery('No.WECHSM/Application/Reg.NO:1961-WAPDA-A')}
                   className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px]"
                 >
-                  WPD-A20-0104
+                  No.WECHSM/Application/Reg.NO:1961-WAPDA-A
                 </button>
                 <button
                   type="button"
-                  onClick={() => setQuery('CF-BOS-0081')}
+                  onClick={() => setQuery('No.WECHSM/Phase-III/123')}
                   className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px]"
                 >
-                  CF-BOS-0081
+                  No.WECHSM/Phase-III/123
                 </button>
                 <button
                   type="button"
-                  onClick={() => setQuery('MPC-B10-0220')}
+                  onClick={() => setQuery('No.WECHSM/Application/Reg.NO:0220-WAPDA-B')}
                   className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px]"
                 >
-                  MPC-B10-0220
+                  No.WECHSM/Application/Reg.NO:0220-WAPDA-B
                 </button>
               </div>
             </div>

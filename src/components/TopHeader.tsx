@@ -69,7 +69,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
       case 'user-management':
         return {
           title: 'User & Counter Management',
-          subtitle: 'Super Admin, Admin, and 6 Transfer Officer Desks (Account 1 to Account 6)',
+          subtitle: 'Super Admin, Admin, and 2 Transfer Officer Desks (Account 1 & Account 2)',
         };
       case 'audit-logs':
         return {

@@ -118,17 +118,17 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
         </div>
 
         {/* Sub-tab Navigation */}
-        <div className="flex items-center gap-2 mt-5 pt-4 border-t border-slate-100 flex-wrap">
+        <div className="flex items-center justify-start gap-2 mt-5 pt-4 border-t border-slate-100 flex-wrap">
           <button
             onClick={() => setSubTab('installment')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition text-left ${
               subTab === 'installment'
                 ? 'bg-[#3d5a80] text-white shadow-xs'
                 : 'text-slate-600 hover:bg-[#e0fbfc]/30 hover:text-[#293241]'
             }`}
           >
             <Layers className="w-4 h-4" />
-            <span>Installment Files</span>
+            <span>Installments Files</span>
             <span
               className={`px-1.5 py-0.5 rounded-full text-[10px] ${
                 subTab === 'installment'
@@ -142,14 +142,14 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
 
           <button
             onClick={() => setSubTab('cash')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition text-left ${
               subTab === 'cash'
                 ? 'bg-[#3d5a80] text-white shadow-xs'
                 : 'text-slate-600 hover:bg-[#e0fbfc]/30 hover:text-[#293241]'
             }`}
           >
             <Banknote className="w-4 h-4" />
-            <span>Cash Files (Roads &amp; Mozajat)</span>
+            <span>Cash Files</span>
             <span
               className={`px-1.5 py-0.5 rounded-full text-[10px] ${
                 subTab === 'cash'
@@ -163,14 +163,14 @@ export const FilesListView: React.FC<FilesListViewProps> = ({
 
           <button
             onClick={() => setSubTab('transfers')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition text-left ${
               subTab === 'transfers'
                 ? 'bg-[#3d5a80] text-white shadow-xs'
                 : 'text-slate-600 hover:bg-[#e0fbfc]/30 hover:text-[#293241]'
             }`}
           >
             <FileCheck2 className="w-4 h-4" />
-            <span>Executed Transfer Deeds</span>
+            <span>Transfered Files</span>
             <span
               className={`px-1.5 py-0.5 rounded-full text-[10px] ${
                 subTab === 'transfers'

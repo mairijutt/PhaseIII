@@ -598,20 +598,20 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
       ) : (
-        /* Super Admin & Admin View: 6 Officer Desks (7 cols) + Upcoming Appointments (5 cols) */
+        /* Super Admin & Admin View: 2 Officer Desks (7 cols) + Upcoming Appointments (5 cols) */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left Column (7 Cols): Transfer Officers Counter Load (Account 1 to Account 6) */}
+          {/* Left Column (7 Cols): Transfer Officers Counter Load (Account 1 & Account 2) */}
           <div className="lg:col-span-7 bg-white rounded-2xl border border-[#98c1d9]/60 shadow-xs p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <div className="flex items-center gap-2">
                   <UserCheck className="w-4 h-4 text-[#3d5a80]" />
                   <h2 className="text-sm font-black text-[#293241]">
-                    Transfer Officer Desks (6 Counter Accounts)
+                    Transfer Officer Desks (2 Counter Accounts)
                   </h2>
                 </div>
                 <p className="text-[11px] text-[#3d5a80]">
-                  Operational status and booked slots across Counters A to F
+                  Operational status and booked slots across Counters A &amp; B
                 </p>
               </div>
               <button

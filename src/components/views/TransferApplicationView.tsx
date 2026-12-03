@@ -498,7 +498,7 @@ export const TransferApplicationView: React.FC<TransferApplicationViewProps> = (
                 0
               </span>
               <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-                Transfer Officer Counter Allocation (6 Accounts)
+                Transfer Officer Counter Allocation (2 Accounts)
               </h2>
             </div>
             <span className="text-xs font-mono text-slate-500 font-semibold">
@@ -506,7 +506,7 @@ export const TransferApplicationView: React.FC<TransferApplicationViewProps> = (
             </span>
           </div>
 
-          <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2">
             {visibleOfficerAccounts.map((acc) => {
               const isSelected = selectedAccountId === acc.id;
               const canSelect = !isLocked;
@@ -642,7 +642,7 @@ export const TransferApplicationView: React.FC<TransferApplicationViewProps> = (
                   value={installmentFileNo}
                   onChange={(e) => setInstallmentFileNo(e.target.value)}
                   onBlur={handleFileNoBlur}
-                  placeholder="e.g. WPD-A20-0104"
+                  placeholder="e.g. No.WECHSM/Application/Reg.NO:1961-WAPDA-A"
                   className="w-full pl-3 pr-20 py-2 text-xs rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#0B256B]/20 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
                 />
                 {!isFileParticularsLocked && (
@@ -700,7 +700,7 @@ export const TransferApplicationView: React.FC<TransferApplicationViewProps> = (
                   value={cashFileNo}
                   onChange={(e) => setCashFileNo(e.target.value)}
                   onBlur={handleFileNoBlur}
-                  placeholder="e.g. CF-BOS-008"
+                  placeholder="e.g. No.WECHSM/Phase-III/123"
                   className="w-full pl-3 pr-20 py-2 text-xs rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#0B256B]/20 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"
                 />
                 {!isFileParticularsLocked && (

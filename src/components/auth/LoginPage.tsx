@@ -20,8 +20,8 @@ interface LoginPageProps {
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, initialNotice }) => {
-  const [username, setUsername] = useState('superadmin');
-  const [password, setPassword] = useState('Admin@123');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(initialNotice || null);
@@ -78,7 +78,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, initialNot
     setError(null);
   };
 
-  const quickTestUsers = systemUsers.slice(0, 9);
+  const hiddenQuickFillAccounts = new Set(['account3', 'account4', 'account5', 'account6']);
+  const quickTestUsers = systemUsers.filter(
+    (u) => u.role !== 'super_admin' && !(u.accountId && hiddenQuickFillAccounts.has(u.accountId))
+  );
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#293241] via-[#202834] to-[#293241] flex flex-col justify-center items-center p-4 sm:p-6 lg:p-8 font-sans selection:bg-[#ee6c4d] selection:text-white">
@@ -126,7 +129,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, initialNot
             </div>
             <div className="flex items-center gap-2.5 text-xs text-[#98c1d9]">
               <Users className="w-4 h-4 text-[#98c1d9] shrink-0" />
-              <span>Dedicated Accounts for 6 Transfer Officer Desks</span>
+              <span>Dedicated Accounts for 2 Transfer Officer Desks</span>
             </div>
             <div className="text-[10px] text-slate-400 font-mono mt-3">
               Cooperative Societies Act 1925 • Reg # 418/M
@@ -173,7 +176,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, initialNot
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="superadmin or officer1"
+                    placeholder="e.g. admin or officer1"
                     className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-[#293241] text-xs font-medium focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-[#3d5a80]/30 focus:border-[#3d5a80] transition"
                     required
                   />

@@ -185,7 +185,7 @@ CREATE TABLE \`file_transfers\` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
--- Table structure for \`officer_accounts\` (6 Desks)
+-- Table structure for \`officer_accounts\` (2 Desks)
 -- --------------------------------------------------------
 DROP TABLE IF EXISTS \`officer_accounts\`;
 CREATE TABLE \`officer_accounts\` (
@@ -205,11 +205,7 @@ CREATE TABLE \`officer_accounts\` (
 
 INSERT INTO \`officer_accounts\` (\`account_key\`, \`account_number\`, \`counter_name\`, \`officer_name\`, \`officer_designation\`, \`phone\`, \`email\`, \`room_no\`) VALUES
 ('account1', 'Account 1', 'Counter A - Desk 1', 'Engr. Tariq Mehmood', 'Senior Transfer Officer (WAPDA Quota)', '0300-6391824', 'tariq.mehmood@wechs.pk', 'Room 101'),
-('account2', 'Account 2', 'Counter B - Desk 2', 'Rana Naveed Akhtar', 'Transfer Officer (MEPCO Quota)', '0300-8630194', 'naveed.rana@wechs.pk', 'Room 102'),
-('account3', 'Account 3', 'Counter C - Desk 3', 'Malik Jahangir Awan', 'Transfer Officer (Govt & General Public)', '0301-7891234', 'jahangir.awan@wechs.pk', 'Room 103'),
-('account4', 'Account 4', 'Counter D - Desk 4', 'Syed Nadeem Abbas Shah', 'Assistant Director Transfers (Cash Files)', '0302-7319482', 'nadeem.shah@wechs.pk', 'Room 104'),
-('account5', 'Account 5', 'Counter E - Desk 5', 'Khurram Shehzad Khan', 'Verification & Biometric Officer', '0300-9638102', 'khurram.khan@wechs.pk', 'Room 105'),
-('account6', 'Account 6', 'Counter F - Desk 6', 'Haji Abdul Ghafoor Qureshi', 'Legal Mutation & Registry Attache', '0300-7301928', 'aghafoor@wechs.pk', 'Room 106');
+('account2', 'Account 2', 'Counter B - Desk 2', 'Rana Naveed Akhtar', 'Transfer Officer (MEPCO Quota)', '0300-8630194', 'naveed.rana@wechs.pk', 'Room 102');
 
 -- --------------------------------------------------------
 -- Table structure for \`transfer_appointments\` (WECHS Multan Phase III Slots)

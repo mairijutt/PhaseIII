@@ -371,7 +371,7 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
                         setInstallmentFileNo(e.target.value);
                         triggerAutoFill(e.target.value, 'Installment');
                       }}
-                      placeholder="e.g. WPD-A20-0104"
+                      placeholder="e.g. No.WECHSM/Application/Reg.NO:1961-WAPDA-A"
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
                       required
                     />
@@ -415,7 +415,7 @@ export const TransferApplicationModal: React.FC<TransferApplicationModalProps> =
                       setCashFileNo(e.target.value);
                       triggerAutoFill(e.target.value, 'Cash');
                     }}
-                    placeholder="e.g. CF-BOS-0081"
+                    placeholder="e.g. No.WECHSM/Phase-III/123"
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono font-bold text-slate-900 focus:outline-none focus:border-teal-500"
                     required
                   />

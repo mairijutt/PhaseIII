@@ -617,6 +617,15 @@ export default function App() {
           setSiteFilter(site);
           setSelectedCashFile(null);
         }}
+        filesSubTab={filesSubTab}
+        onSelectFilesSubTab={(subTab) => {
+          setFilesSubTab(subTab);
+          setCategoryFilter('ALL');
+          setSiteFilter('ALL');
+          setSelectedInstallmentFile(null);
+          setSelectedCashFile(null);
+          handleNavigateTab('files-list');
+        }}
       />
 
       {/* 2. Main Content Layout Area */}
