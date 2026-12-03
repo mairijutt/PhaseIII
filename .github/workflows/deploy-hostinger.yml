@@ -47,6 +47,7 @@ jobs:
         run: bun run build
 
       - name: Check deployment configuration
+        id: deployment
         if: github.ref == 'refs/heads/main'
         shell: bash
         env:
@@ -65,20 +66,26 @@ jobs:
           if [[ "$missing" == 1 ]]; then
             exit 1
           fi
-          if [[ "$HOSTINGER_FTP_SERVER" == *"://"* ]]; then
-            echo "::error::HOSTINGER_FTP_SERVER must contain only the FTP hostname, without a protocol prefix."
+          # hPanel may show an FTP URL; the upload action needs only its hostname.
+          ftp_server="${HOSTINGER_FTP_SERVER#ftp://}"
+          ftp_server="${ftp_server#ftps://}"
+          ftp_server="${ftp_server%/}"
+          if [[ -z "$ftp_server" || "$ftp_server" == *[[:space:]/:@?#]* ]]; then
+            echo "::error::Use an FTP hostname or ftp://hostname URL for HOSTINGER_FTP_SERVER. Configure the port and destination folder separately."
             exit 1
           fi
           if [[ "$HOSTINGER_FTP_SERVER_DIR" != */ || "$HOSTINGER_FTP_SERVER_DIR" == / ]]; then
             echo "::error::HOSTINGER_FTP_SERVER_DIR must point to this website's folder and end with /. Use ./ only for an FTP account restricted to the website's public_html folder."
             exit 1
           fi
+          echo "::add-mask::$ftp_server"
+          printf 'server=%s\n' "$ftp_server" >> "$GITHUB_OUTPUT"
 
       - name: Upload to Hostinger over FTPS
         if: github.ref == 'refs/heads/main'
         uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
         with:
-          server: ${{ secrets.HOSTINGER_FTP_SERVER }}
+          server: ${{ steps.deployment.outputs.server }}
           username: ${{ secrets.HOSTINGER_FTP_USERNAME }}
           password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
           server-dir: ${{ secrets.HOSTINGER_FTP_SERVER_DIR }}
