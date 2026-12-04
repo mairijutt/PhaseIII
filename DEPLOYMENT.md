@@ -72,18 +72,17 @@ This deploys to **Hostinger**, with GitHub Actions running the automation.
 
 ## Local verification
 
-Use Node.js 24 and Bun 1.4.5, matching the workflow:
+Use Node.js 20+ matching the workflow:
 
 ```sh
-bun install --frozen-lockfile
-bun run lint
-bun run build
-bun run preview
+npm install
+npm run lint
+npm run build
+npm run preview
 ```
 
 Vite copies `public/.htaccess` into `dist/.htaccess` automatically. It makes
-`index.html` the default page, handles client-side routes, and asks browsers to
-revalidate the HTML after deployments. Compiled assets and the logo are uploaded
+`index.html` the default page, handles client-side routes, and keeps HTTPS redirects safe behind Hostinger's proxy. Compiled assets and the logo are uploaded
 with the build. Source files, `.env`, and `node_modules` are not uploaded.
 
 ## Troubleshooting

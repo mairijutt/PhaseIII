@@ -93,6 +93,46 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [pendingImportSummary, setPendingImportSummary] = useState<ParsedBackupSummary | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [dbFeedback, setDbFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [copiedHtaccess, setCopiedHtaccess] = useState(false);
+
+  const htaccessContent = `DirectoryIndex index.html default.php index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Redirect HTTP to HTTPS safely behind Hostinger hCDN proxy
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Serve existing files and assets directly
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Fallback all other routes to index.html (SPA)
+  RewriteRule ^ index.html [L]
+</IfModule>
+`;
+
+  const handleDownloadHtaccess = () => {
+    const blob = new Blob([htaccessContent], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = '.htaccess';
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCopyHtaccess = () => {
+    navigator.clipboard?.writeText(htaccessContent);
+    setCopiedHtaccess(true);
+    setTimeout(() => setCopiedHtaccess(false), 2000);
+  };
 
   const totalScannedDocs = countScannedDocumentsInBackup(
     installmentFiles,
@@ -640,7 +680,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     MySQL Database Dump (.sql)
                   </h4>
                   <p className="text-[11px] text-emerald-700">
-                    Contains schemas &amp; records for all 6 accounts, files &amp; appointments
+                    Contains schemas &amp; records for Account 1 &amp; 2, files &amp; appointments
                   </p>
                 </div>
               </div>
@@ -655,11 +695,70 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           </div>
 
+          {/* Subdomain Connection Card for phase3.wechsmultan.pk */}
+          <div className="p-5 rounded-2xl bg-[#e0fbfc]/30 border border-[#98c1d9] space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#98c1d9]/50">
+              <div className="flex items-center gap-2.5">
+                <Globe className="w-5 h-5 text-[#3d5a80]" />
+                <div>
+                  <h4 className="font-black text-sm text-[#293241]">
+                    Hostinger Subdomain Setup: phase3.wechsmultan.pk
+                  </h4>
+                  <p className="text-[11px] text-[#3d5a80]">
+                    Pre-configured URL in build metadata, .htaccess SPA rewrite, and Laravel .env
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-md bg-[#293241] text-[#e0fbfc] font-mono text-[11px] font-bold self-start sm:self-auto">
+                https://phase3.wechsmultan.pk
+              </span>
+            </div>
+
+            <ol className="list-decimal pl-5 space-y-1.5 text-xs text-slate-700">
+              <li>
+                <strong>Link GitHub in AI Studio:</strong> Connect your GitHub repository in Google AI Studio so your updates push directly to <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">main</code>. A pre-configured workflow file (<code className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">.github/workflows/deploy-hostinger.yml</code>) is already included.
+              </li>
+              <li>
+                <strong>Add Hostinger FTP Secrets in GitHub:</strong> In your GitHub repo go to <strong>Settings &rarr; Secrets and variables &rarr; Actions</strong> and add:
+                <div className="mt-1 grid grid-cols-1 sm:grid-cols-2 gap-1 font-mono text-[11px] bg-white p-2 rounded-lg border border-slate-200">
+                  <span>HOSTINGER_FTP_SERVER</span>
+                  <span>HOSTINGER_FTP_USERNAME</span>
+                  <span>HOSTINGER_FTP_PASSWORD</span>
+                  <span>HOSTINGER_FTP_SERVER_DIR (e.g. ./ or /public_html/phase3/)</span>
+                </div>
+              </li>
+              <li>
+                <strong>Automatic Live Updates:</strong> Whenever you push changes from AI Studio to GitHub, GitHub Actions automatically builds <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">dist/</code> (including <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">.htaccess</code>) and uploads it straight to <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">https://phase3.wechsmultan.pk</code>.
+              </li>
+              <li>
+                <strong>Enable SSL &amp; Sync Data:</strong> Turn on Free SSL for <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-slate-200">phase3.wechsmultan.pk</code> in Hostinger hPanel, then use <strong>Settings &rarr; Database &amp; Backup</strong> to export/import your JSON records.
+              </li>
+            </ol>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleDownloadHtaccess}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#3d5a80] hover:bg-[#293241] text-white font-bold text-xs shadow-xs transition"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Download Hostinger .htaccess</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyHtaccess}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-xs transition"
+              >
+                <span>{copiedHtaccess ? 'Copied .htaccess!' : 'Copy .htaccess Rules'}</span>
+              </button>
+            </div>
+          </div>
+
           {/* Quick Hostinger instructions */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-2">
             <div className="font-bold text-slate-900 flex items-center gap-2">
               <Server className="w-4 h-4 text-emerald-600" />
-              <span>3-Step Hostinger Deployment Instructions</span>
+              <span>Laravel + MySQL Alternative Instructions (Optional)</span>
             </div>
             <ol className="list-decimal pl-5 space-y-1.5 text-slate-600">
               <li>
@@ -669,7 +768,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <strong>Import MySQL Dump:</strong> Open phpMyAdmin in Hostinger and import the downloaded <code className="font-mono text-emerald-800">pakestate_database_hostinger.sql</code> file.
               </li>
               <li>
-                <strong>Upload Laravel ZIP:</strong> In File Manager, extract the package to your domain root or <code className="font-mono text-emerald-800">public_html</code>, and configure your database credentials in <code className="font-mono text-emerald-800">.env</code>.
+                <strong>Upload Laravel ZIP:</strong> In File Manager, extract the package to your subdomain root for <code className="font-mono text-emerald-800">phase3.wechsmultan.pk</code>, and configure your database credentials in <code className="font-mono text-emerald-800">.env</code> (<code className="font-mono text-emerald-800">APP_URL=https://phase3.wechsmultan.pk</code>).
               </li>
             </ol>
           </div>

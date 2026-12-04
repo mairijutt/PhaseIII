@@ -986,11 +986,11 @@ Route::prefix('v1')->group(function () {
     Route::apiResource('cash-files', CashFileController::class);
 });`,
 
-    '.env.hostinger.example': `APP_NAME="PakEstate File Manager"
+    '.env.hostinger.example': `APP_NAME="WECHS Multan Phase III"
 APP_ENV=production
 APP_KEY=base64:GENERATE_VIA_PHP_ARTISAN_KEY_GENERATE
 APP_DEBUG=false
-APP_URL=https://your-domain.com
+APP_URL=https://phase3.wechsmultan.pk
 
 LOG_CHANNEL=stack
 LOG_DEPRECATIONS_CHANNEL=null
@@ -1034,7 +1034,7 @@ SESSION_LIFETIME=120`,
 ## 2. Upload Laravel Project Files
 ### Option A: Via Hostinger File Manager (Simplest)
 1. In hPanel, open **File Manager**.
-2. Navigate to your root folder (\`/home/u123456789/\` or \`/domains/yourdomain.com/\`).
+2. Navigate to your subdomain folder (\`/domains/wechsmultan.pk/public_html/phase3/\` or your \`phase3.wechsmultan.pk\` root).
 3. Upload the extracted Laravel files.
 4. Set permissions of \`storage/\` and \`bootstrap/cache/\` to \`775\` (writeable).
 

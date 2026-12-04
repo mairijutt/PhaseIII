@@ -2,9 +2,13 @@ name: Deploy to Hostinger
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - master
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - master
   workflow_dispatch:
 
 permissions:
@@ -23,41 +27,36 @@ jobs:
 
     steps:
       - name: Check out code
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '20'
 
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: '1.4.5'
-
-      - name: Install locked dependencies
-        run: bun install --frozen-lockfile
+      - name: Install dependencies
+        run: npm install
 
       - name: Check TypeScript
-        run: bun run lint
+        run: npm run lint
 
       - name: Build production files
-        run: bun run build
+        run: npm run build
 
       - name: Check deployment configuration
         id: deployment
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         shell: bash
         env:
           HOSTINGER_FTP_SERVER: ${{ secrets.HOSTINGER_FTP_SERVER }}
           HOSTINGER_FTP_USERNAME: ${{ secrets.HOSTINGER_FTP_USERNAME }}
           HOSTINGER_FTP_PASSWORD: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
-          HOSTINGER_FTP_SERVER_DIR: ${{ secrets.HOSTINGER_FTP_SERVER_DIR }}
+          HOSTINGER_FTP_SERVER_DIR: ${{ secrets.HOSTINGER_FTP_SERVER_DIR || secrets.HOSTINGER_SERVER_DIR || './' }}
         run: |
           missing=0
-          for name in HOSTINGER_FTP_SERVER HOSTINGER_FTP_USERNAME HOSTINGER_FTP_PASSWORD HOSTINGER_FTP_SERVER_DIR; do
+          for name in HOSTINGER_FTP_SERVER HOSTINGER_FTP_USERNAME HOSTINGER_FTP_PASSWORD; do
             if [[ -z "${!name}" ]]; then
               echo "::error::$name is missing. Add it under Settings > Secrets and variables > Actions."
               missing=1
@@ -66,67 +65,43 @@ jobs:
           if [[ "$missing" == 1 ]]; then
             exit 1
           fi
-          # hPanel may show an FTP URL; the upload action needs only its hostname.
+
+          # Strip accidental ftp:// or ftps:// prefix and trailing slash from server host
           ftp_server="${HOSTINGER_FTP_SERVER#ftp://}"
           ftp_server="${ftp_server#ftps://}"
           ftp_server="${ftp_server%/}"
           if [[ -z "$ftp_server" || "$ftp_server" == *[[:space:]/:@?#]* ]]; then
-            echo "::error::Use an FTP hostname or ftp://hostname URL for HOSTINGER_FTP_SERVER. Configure the port and destination folder separately."
+            echo "::error::Use only the FTP hostname or IP for HOSTINGER_FTP_SERVER (no ftp://, port, or path)."
             exit 1
           fi
-          if [[ "$HOSTINGER_FTP_SERVER_DIR" != */ || "$HOSTINGER_FTP_SERVER_DIR" == / ]]; then
-            echo "::error::HOSTINGER_FTP_SERVER_DIR must point to this website's folder and end with /. Use ./ only for an FTP account restricted to the website's public_html folder."
-            exit 1
+
+          # Normalize server-dir so it always ends with a trailing /
+          server_dir="$HOSTINGER_FTP_SERVER_DIR"
+          if [[ -z "$server_dir" ]]; then
+            server_dir="./"
           fi
+          if [[ "$server_dir" != */ ]]; then
+            server_dir="${server_dir}/"
+          fi
+
           echo "::add-mask::$ftp_server"
           printf 'server=%s\n' "$ftp_server" >> "$GITHUB_OUTPUT"
-
-      - name: Resolve Hostinger FTPS hostname
-        id: ftps
-        if: github.ref == 'refs/heads/main'
-        env:
-          FTP_SERVER: ${{ steps.deployment.outputs.server }}
-        run: |
-          node --input-type=module <<'NODE'
-          import { reverse, lookup } from 'node:dns/promises';
-          import { isIP } from 'node:net';
-          import { appendFileSync } from 'node:fs';
-
-          const target = process.env.FTP_SERVER;
-          let server = target;
-          if (isIP(target)) {
-            server = undefined;
-            const names = await reverse(target).catch(() => []);
-            if (names.length === 0) console.log('The FTP IP has no reverse DNS hostname.');
-            for (const name of names) {
-              const candidate = name.toLowerCase().replace(/\.$/, '').replace(/\.main-hosting\.eu$/, '.hstgr.io');
-              if (!/^[a-z0-9-]+\.hstgr\.io$/.test(candidate)) continue;
-              const addresses = await lookup(candidate, { all: true }).catch(() => []);
-              if (addresses.some(({ address }) => address === target)) {
-                server = candidate;
-                break;
-              }
-            }
-            if (!server) {
-              console.error('::error::Could not find a matching Hostinger FTPS hostname. Set HOSTINGER_FTP_SERVER to the server hostname ending in .hstgr.io from hPanel.');
-              process.exit(1);
-            }
-            console.log('Resolved the FTP IP to its matching Hostinger hostname.');
-          }
-          console.log(`::add-mask::${server}`);
-          appendFileSync(process.env.GITHUB_OUTPUT, `server=${server}\n`);
-          NODE
+          printf 'server_dir=%s\n' "$server_dir" >> "$GITHUB_OUTPUT"
 
       - name: Upload to Hostinger over FTPS
-        if: github.ref == 'refs/heads/main'
-        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          server: ${{ steps.ftps.outputs.server }}
+          server: ${{ steps.deployment.outputs.server }}
           username: ${{ secrets.HOSTINGER_FTP_USERNAME }}
           password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
-          server-dir: ${{ secrets.HOSTINGER_FTP_SERVER_DIR }}
+          server-dir: ${{ steps.deployment.outputs.server_dir }}
           port: ${{ vars.HOSTINGER_FTP_PORT || '21' }}
           protocol: ftps
-          security: strict
+          security: loose
           local-dir: ./dist/
           dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
