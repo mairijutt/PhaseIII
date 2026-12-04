@@ -88,9 +88,23 @@ jobs:
           fi
 
           if [[ -z "$raw_server" ]]; then
-            echo "::error::HOSTINGER_FTP_SERVER is invalid. Enter the FTP hostname or IP from Hostinger hPanel."
+            echo "::error::HOSTINGER_FTP_SERVER is invalid. Enter the numeric FTP IP address from Hostinger hPanel > Files > FTP Accounts."
             exit 1
           fi
+
+          RAW_SERVER="$raw_server" node --input-type=module -e '
+            import dns from "node:dns/promises";
+            import { isIP } from "node:net";
+            const host = process.env.RAW_SERVER;
+            if (!isIP(host)) {
+              try {
+                await dns.lookup(host);
+              } catch {
+                console.error("::error::HOSTINGER_FTP_SERVER could not be resolved in DNS (ENOTFOUND). Note that ftp.wechsmultan.pk has no DNS record—use the exact numeric FTP IP address shown in Hostinger hPanel > Files > FTP Accounts.");
+                process.exit(1);
+              }
+            }
+          '
 
           # Clean accidental leading/trailing whitespace or newlines on FTP username
           ftp_user="$(printf '%s' "$HOSTINGER_FTP_USERNAME" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
