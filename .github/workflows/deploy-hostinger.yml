@@ -92,6 +92,13 @@ jobs:
             exit 1
           fi
 
+          # Clean accidental leading/trailing whitespace or newlines on FTP username
+          ftp_user="$(printf '%s' "$HOSTINGER_FTP_USERNAME" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+          if [[ "$ftp_user" == *"@"* ]]; then
+            echo "::error::HOSTINGER_FTP_USERNAME looks like an email address. Use the FTP Username from Hostinger hPanel > Files > FTP Accounts (e.g. u123456789 or u123456789.phase3)."
+            exit 1
+          fi
+
           # Normalize destination directory so it always ends with /
           server_dir="$(printf '%s' "$HOSTINGER_FTP_SERVER_DIR" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
           if [[ -z "$server_dir" ]]; then
@@ -102,7 +109,9 @@ jobs:
           fi
 
           echo "::add-mask::$raw_server"
+          echo "::add-mask::$ftp_user"
           printf 'server=%s\n' "$raw_server" >> "$GITHUB_OUTPUT"
+          printf 'username=%s\n' "$ftp_user" >> "$GITHUB_OUTPUT"
           printf 'port=%s\n' "$ftp_port" >> "$GITHUB_OUTPUT"
           printf 'server_dir=%s\n' "$server_dir" >> "$GITHUB_OUTPUT"
 
@@ -111,7 +120,7 @@ jobs:
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ steps.deployment.outputs.server }}
-          username: ${{ secrets.HOSTINGER_FTP_USERNAME }}
+          username: ${{ steps.deployment.outputs.username }}
           password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
           server-dir: ${{ steps.deployment.outputs.server_dir }}
           port: ${{ steps.deployment.outputs.port }}
