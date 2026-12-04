@@ -72,10 +72,10 @@ This deploys to **Hostinger**, with GitHub Actions running the automation.
 
 ## Local verification
 
-Use Node.js 20+ matching the workflow:
+Use Node.js 22+ matching the workflow:
 
 ```sh
-npm install
+npm install --legacy-peer-deps
 npm run lint
 npm run build
 npm run preview
